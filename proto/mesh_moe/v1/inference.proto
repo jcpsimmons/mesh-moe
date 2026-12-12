@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package mesh_moe.v1;
+
+option go_package = "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1";
+
+service SwarmInferenceService {
+  // Bidirectional stream for low-latency remote expert execution (LAN/Regional)
+  rpc ExecuteExperts(stream ExpertExecRequest) returns (stream ExpertExecResponse);
+
+  // Server-streaming weight transfer for local VRAM/RAM cache population (WAN)
+  rpc FetchExpertWeights(WeightFetchRequest) returns (stream WeightChunk);
+
+  // Asynchronous lookahead hint to warm peer disk/RAM before formal request
+  rpc HintPrefetch(PrefetchHint) returns (PrefetchAck);
+
+  // Health, RTT probe, and capability advertisement
+  rpc NodeStatus(StatusRequest) returns (StatusResponse);
+}
+
+message ExpertCoordinate {
+  uint32 layer_id = 1;
+  uint32 expert_id = 2;
+  string quant_format = 3; // e.g., "Q4_K_M", "FP8", "F16"
+}
+
+enum CompressionCodec {
+  COMPRESSION_CODEC_UNSPECIFIED = 0;
+  COMPRESSION_CODEC_NONE = 1;
+  COMPRESSION_CODEC_BYTE_SPLIT_ZSTD = 2;
+  COMPRESSION_CODEC_FP8_QUANT = 3;
+}
+
+message TensorPayload {
+  repeated uint32 shape = 1;
+  string dtype = 2; // "fp16", "bf16", "int8"
+  CompressionCodec codec = 3;
+  bytes data = 4;
+}
+
+message ExpertExecRequest {
+  string session_id = 1;
+  uint64 step_id = 2;
+  repeated ExpertCoordinate targets = 3;
+  repeated float router_weights = 4;
+  TensorPayload hidden_state = 5;
+  bool request_activation_proof = 6;
+}
+
+message ExpertExecResponse {
+  string session_id = 1;
+  uint64 step_id = 2;
+  TensorPayload aggregated_output = 3;
+  bytes toploc_lsh_proof = 4; // Locality-sensitive hash commitment of output activations
+  uint32 compute_time_us = 5;
+  string error = 6;
+}
+
+message WeightFetchRequest {
+  string model_id = 1;
+  repeated ExpertCoordinate experts = 2;
+  uint32 priority = 3; // 0 = blocking cache miss, 1 = background prefetch
+}
+
+message WeightChunk {
+  ExpertCoordinate expert = 1;
+  uint64 offset = 2;
+  uint64 total_bytes = 3;
+  bytes payload = 4;
+  bytes sha256_digest = 5; // Set on final chunk only
+}
+
+message PrefetchHint {
+  string session_id = 1;
+  uint32 current_layer = 2;
+  repeated ExpertCoordinate predicted_experts = 3;
+}
+
+message PrefetchAck {
+  repeated ExpertCoordinate accepted = 1;
+}
+
+message StatusRequest {
+  string caller_addr = 1; // the caller's advertised address, so seeds learn who probes them
+}
+
+message StatusResponse {
+  string peer_id = 1;
+  repeated ExpertCoordinate hosted_experts = 2;
+  uint32 queue_depth = 3;
+  float available_upload_mbps = 4;
+  string model_id = 5;
+  string listen_addr = 6;
+  repeated string known_peers = 7; // gossip: addresses this node knows about
+}

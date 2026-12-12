@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package mesh_moe.v1;
+
+option go_package = "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1";
+
+// LocalControlService is served by the daemon on a loopback address so the
+// CLI (run, cache status, peers list, bench) can drive it. Not exposed to peers.
+service LocalControlService {
+  rpc Generate(GenerateRequest) returns (stream GenerateEvent);
+  rpc CacheStatus(CacheStatusRequest) returns (CacheStatusResponse);
+  rpc ListPeers(ListPeersRequest) returns (ListPeersResponse);
+}
+
+message GenerateRequest {
+  string prompt = 1;
+  string mode = 2; // stream | remote | local
+  uint32 max_tokens = 3;
+  uint32 prefetch_depth = 4;
+  string session_id = 5;
+}
+
+message GenerateEvent {
+  uint32 token_id = 1;
+  string text = 2;
+  uint32 step_latency_us = 3;
+  bool done = 4;
+  GenerateStats stats = 5;
+}
+
+message GenerateStats {
+  uint32 prompt_tokens = 1;
+  uint32 generated_tokens = 2;
+  uint64 total_us = 3;
+  uint64 cache_hits = 4;
+  uint64 cache_misses = 5;
+  uint64 remote_calls = 6;
+  uint64 bytes_fetched = 7;
+  uint64 prefetch_issued = 8;
+  uint64 prefetch_useful = 9;
+}
+
+message CacheStatusRequest {
+  int32 layer = 1; // -1 = all
+  uint32 top = 2;
+}
+
+message ExpertHeat {
+  uint32 layer_id = 1;
+  uint32 expert_id = 2;
+  uint64 hits = 3;
+  string tier = 4;
+}
+
+message CacheStatusResponse {
+  uint64 hits = 1;
+  uint64 misses = 2;
+  uint64 evictions = 3;
+  uint64 promotions = 4;
+  uint64 demotions = 5;
+  uint64 hot_bytes = 6;
+  uint64 hot_capacity = 7;
+  uint64 warm_bytes = 8;
+  uint64 warm_capacity = 9;
+  uint32 hot_entries = 10;
+  uint32 warm_entries = 11;
+  repeated ExpertHeat top_experts = 12;
+  uint64 prefetch_issued = 13;
+  uint64 prefetch_useful = 14;
+  uint64 prefetch_dropped = 15;
+  uint64 predictor_hits = 16;   // experts selected at L+1 that were in the prediction
+  uint64 predictor_total = 17;
+}
+
+message ListPeersRequest {
+  string sort = 1; // rtt | bandwidth | experts
+}
+
+message PeerInfo {
+  string peer_id = 1;
+  string addr = 2;
+  double rtt_ms = 3;
+  double bandwidth_mbps = 4;
+  uint32 expert_count = 5;
+  string expert_ranges = 6;
+  double trust = 7;
+  bool blacklisted = 8;
+  uint64 audits_passed = 9;
+  uint64 audits_failed = 10;
+}
+
+message ListPeersResponse {
+  repeated PeerInfo peers = 1;
+}

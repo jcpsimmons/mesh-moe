@@ -1,0 +1,187 @@
+package transport
+
+import (
+	"context"
+	"log/slog"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
+)
+
+// Registry is the control plane: peer discovery, expert provider records, and
+// RTT probing.
+//
+// Current implementation: bootstrap + gossip. Each refresh probes every known
+// address with NodeStatus (which doubles as the RTT probe), records the
+// experts it advertises, and learns new addresses from its known_peers list.
+// That converges on full membership for swarms of tens to low hundreds of
+// nodes. The Providers/Refresh interface is what a libp2p Kademlia backend
+// (provider records keyed by model/layer/expert) replaces for larger swarms.
+type Registry struct {
+	Self     string
+	ModelID  string
+	Merkle   string
+	Pool     *Pool
+	Selector *scheduler.Selector
+	Log      *slog.Logger
+
+	mu        sync.RWMutex
+	addrs     map[string]bool
+	ids       map[string]string
+	providers map[model.Key][]string
+	hosted    map[string][]model.Key
+}
+
+func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *scheduler.Selector) *Registry {
+	r := &Registry{
+		Self: self, ModelID: modelID, Pool: pool, Selector: sel, Log: slog.Default(),
+		addrs: map[string]bool{}, ids: map[string]string{},
+		providers: map[model.Key][]string{}, hosted: map[string][]model.Key{},
+	}
+	for _, a := range bootstrap {
+		if a != "" && a != self {
+			r.addrs[a] = true
+		}
+	}
+	return r
+}
+
+// Learn adds an address (e.g. a peer that probed us).
+func (r *Registry) Learn(addr string) {
+	if addr == "" || addr == r.Self {
+		return
+	}
+	r.mu.Lock()
+	r.addrs[addr] = true
+	r.mu.Unlock()
+}
+
+// Refresh probes every known peer, then immediately probes any addresses
+// learned through gossip (up to a few rounds) so membership converges in one
+// call instead of one tick per hop.
+func (r *Registry) Refresh(ctx context.Context) {
+	probed := map[string]bool{}
+	for round := 0; round < 4; round++ {
+		r.mu.RLock()
+		var addrs []string
+		for a := range r.addrs {
+			if !probed[a] {
+				addrs = append(addrs, a)
+			}
+		}
+		r.mu.RUnlock()
+		if len(addrs) == 0 {
+			return
+		}
+		for _, a := range addrs {
+			probed[a] = true
+		}
+		r.probe(ctx, addrs)
+	}
+}
+
+func (r *Registry) probe(ctx context.Context, addrs []string) {
+
+	var wg sync.WaitGroup
+	for _, a := range addrs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			defer cancel()
+			st, rtt, err := r.Pool.Status(pctx, a, r.Self)
+			if err != nil {
+				r.Selector.ObserveFailure(a)
+				r.Log.Debug("peer probe failed", "addr", a, "err", err)
+				return
+			}
+			if st.GetModelId() != r.ModelID {
+				r.Log.Debug("peer serves another model", "addr", a, "model", st.GetModelId())
+				return
+			}
+			r.Selector.ObserveRTT(a, st.GetPeerId(), rtt)
+			keys := make([]model.Key, 0, len(st.GetHostedExperts()))
+			for _, c := range st.GetHostedExperts() {
+				keys = append(keys, model.Key{Layer: c.GetLayerId(), Expert: c.GetExpertId()})
+			}
+			r.mu.Lock()
+			r.ids[a] = st.GetPeerId()
+			r.hosted[a] = keys
+			for _, g := range st.GetKnownPeers() {
+				if g != r.Self && g != "" {
+					r.addrs[g] = true
+				}
+			}
+			r.rebuildLocked()
+			r.mu.Unlock()
+		}()
+	}
+	wg.Wait()
+}
+
+func (r *Registry) rebuildLocked() {
+	r.providers = map[model.Key][]string{}
+	for a, keys := range r.hosted {
+		for _, k := range keys {
+			r.providers[k] = append(r.providers[k], a)
+		}
+	}
+	for k := range r.providers {
+		sort.Strings(r.providers[k])
+	}
+}
+
+// Run refreshes on an interval until ctx ends.
+func (r *Registry) Run(ctx context.Context, every time.Duration) {
+	r.Refresh(ctx)
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			r.Refresh(ctx)
+		}
+	}
+}
+
+// Providers lists peers advertising k, best-ranked first, blacklist removed.
+func (r *Registry) Providers(k model.Key, bytes int) []string {
+	r.mu.RLock()
+	p := append([]string(nil), r.providers[k]...)
+	r.mu.RUnlock()
+	return r.Selector.Rank(p, bytes)
+}
+
+// Known returns every address this node knows (for gossip), including itself.
+func (r *Registry) Known() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := []string{}
+	if r.Self != "" {
+		out = append(out, r.Self)
+	}
+	for a := range r.addrs {
+		out = append(out, a)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Hosted returns what a peer advertised.
+func (r *Registry) Hosted(addr string) []model.Key {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.hosted[addr]
+}
+
+// PeerID returns the id a peer reported.
+func (r *Registry) PeerID(addr string) string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.ids[addr]
+}
