@@ -445,7 +445,7 @@
    "repo": "TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF",
    "license": "apache-2.0",
    "params_b": 46.7,
-   "active_b": 0,
+   "active_b": 12.9,
    "moe": true,
    "layers": 32,
    "context": 32768,

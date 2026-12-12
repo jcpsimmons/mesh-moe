@@ -226,7 +226,62 @@ func (h *Hub) syncOnce() {
 	h.rememberSeeds(c)
 }
 
+// bestPath orders a member's addresses fastest first. A machine is often
+// reachable several ways (LAN, tailnet, relay) and a raid pays the link's
+// round trip on every token, so the choice is worth measuring: three pings
+// per address, best of three, repeated every 30 seconds.
+func (h *Hub) bestPath(pid string, specs []string) []string {
+	if len(specs) < 2 {
+		return specs
+	}
+	h.mu.Lock()
+	p := h.paths[pid]
+	fresh := p != nil && time.Since(p.at) < 30*time.Second && len(p.order) == len(specs)
+	h.mu.Unlock()
+	if fresh {
+		return p.order
+	}
+	type res struct {
+		spec string
+		rtt  time.Duration
+	}
+	out := make([]res, len(specs))
+	var wg sync.WaitGroup
+	for i, spec := range specs {
+		out[i] = res{spec, time.Hour}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for k := 0; k < 3; k++ {
+				ctx, cancel := context.WithTimeout(h.ctx, 2*time.Second)
+				_, rtt, err := h.Pool.Status(ctx, spec, "")
+				cancel()
+				if err != nil {
+					if k == 0 {
+						h.Pool.Drop(spec)
+					}
+					return
+				}
+				if k > 0 && rtt < out[i].rtt { // the first ping pays for the TLS handshake
+					out[i].rtt = rtt
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	sort.SliceStable(out, func(i, j int) bool { return out[i].rtt < out[j].rtt })
+	order := make([]string, len(out))
+	for i, r := range out {
+		order[i] = r.spec
+	}
+	h.mu.Lock()
+	h.paths[pid] = &pathChoice{order: order, at: time.Now()}
+	h.mu.Unlock()
+	return order
+}
+
 func (h *Hub) syncPeer(c *clan.State, pid string, specs []string, req *mogv1.ClanSyncRequest) error {
+	specs = h.bestPath(pid, specs)
 	var last error
 	for _, spec := range specs {
 		conn, err := h.Pool.Conn(spec)

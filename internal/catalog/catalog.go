@@ -168,10 +168,14 @@ func (c *Catalog) Recommend(machines []Machine, ctx int) []Fit {
 		m := &c.Models[i]
 		for j := range m.Quants {
 			q := &m.Quants[j]
-			f := Fit{CatalogID: m.ID + ":" + q.Name, Model: m, Quant: q, Need: q.Bytes + ctxB}
+			f := Fit{CatalogID: m.ID + ":" + q.Name, Model: m, Quant: q, Need: q.Bytes + ctxB,
+				Shares: []Share{}, Have: []string{}, Missing: []string{}}
 			active := m.ActiveB
 			if active == 0 {
-				active = m.ParamsB // dense, or MoE with unknown sparsity: assume the worst
+				active = m.ParamsB // dense: every token touches every weight
+				if m.MoE {
+					active = m.ParamsB / 4 // sparsity unpublished: guess conservatively
+				}
 			}
 			remain := f.Need
 			take := func(mc *Machine) uint64 {
@@ -197,7 +201,7 @@ func (c *Catalog) Recommend(machines []Machine, ctx int) []Fit {
 			switch {
 			case remain > 0:
 				f.Mode, f.Tier, f.Short = "nofit", "-", remain
-				f.Shares = nil
+				f.Shares = []Share{}
 				f.Why = "needs " + gb(remain) + " more pooled memory"
 			case len(f.Shares) == 1 && f.Shares[0].PeerID == self.PeerID:
 				f.Mode = "solo"

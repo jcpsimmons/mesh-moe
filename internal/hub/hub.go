@@ -59,7 +59,7 @@ type Config struct {
 type Settings struct {
 	Handle       string  `json:"handle"`
 	Sharing      bool    `json:"sharing"`       // lend this GPU to the clan
-	BudgetGB     float64 `json:"budget_gb"`     // 0 = detect
+	BudgetGB     float64 `json:"budget_gb"`     // decimal GB; 0 = detect
 	AutoDownload bool    `json:"auto_download"` // fetch models a clanmate asks for
 	CtxSize      int     `json:"ctx_size"`
 }
@@ -86,6 +86,7 @@ type Hub struct {
 	in       map[string]*transport.TunnelCounters
 	lent     map[string]*lendStat
 	usage    map[string]*mogv1.UsageEntry
+	paths    map[string]*pathChoice // measured address order per peer
 	raid     *raid
 
 	stager  *gpu.Stager
@@ -98,6 +99,11 @@ type Hub struct {
 	cancel  context.CancelFunc
 	ctx     context.Context
 	wg      sync.WaitGroup
+}
+
+type pathChoice struct {
+	order []string
+	at    time.Time
 }
 
 type lendStat struct {
@@ -128,7 +134,7 @@ func Start(ctx context.Context, cfg Config) (*Hub, error) {
 		Lib: library.New(cfg.ModelDirs...), Cat: catalog.Builtin(),
 		settings: Settings{Handle: hw.Hostname(), Sharing: true, AutoDownload: true, CtxSize: 16384},
 		roster:   clan.NewRoster(id.ID), files: map[string]*gguf.File{},
-		in: map[string]*transport.TunnelCounters{}, lent: map[string]*lendStat{}, usage: map[string]*mogv1.UsageEntry{},
+		in: map[string]*transport.TunnelCounters{}, lent: map[string]*lendStat{}, usage: map[string]*mogv1.UsageEntry{}, paths: map[string]*pathChoice{},
 		rpcKick: make(chan struct{}, 1),
 	}
 	h.Lib.Token = os.Getenv("HF_TOKEN")
@@ -386,7 +392,7 @@ func (h *Hub) profile() *mogv1.HardwareProfile {
 	gbs, eng := h.settings.BudgetGB, h.engine
 	h.mu.Unlock()
 	if gbs > 0 {
-		p.BudgetBytes, p.Manual = uint64(gbs*float64(1<<30)), true
+		p.BudgetBytes, p.Manual = uint64(gbs*1e9), true
 	}
 	p.DiskFree = hw.DiskFree(h.cfg.ModelDirs[0])
 	p.Engine = eng

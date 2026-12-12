@@ -235,8 +235,8 @@ func (r *Roster) Direct(m *mogv1.ClanMember, addr string, rtt time.Duration) {
 		r.m[m.PeerId] = e
 	}
 	e.Member, e.Verified, e.LastSeen, e.Failures = m, true, time.Now(), 0
-	if addr != "" {
-		e.Addr = addr
+	if addr != "" && addr != e.Addr {
+		e.Addr, e.RTT = addr, 0 // a different path: its latency starts fresh
 	}
 	if rtt > 0 {
 		if e.RTT == 0 {

@@ -1,1 +1,22 @@
-<!doctype html><title>meshmog</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meshmog</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a1a1a'/%3E%3Ctext x='8' y='12.5' font-size='12' text-anchor='middle' fill='%23d97757'%3E%E2%9C%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="term">
+  <div id="log" aria-live="polite"></div>
+  <div id="dock">
+    <div id="spin"></div>
+    <div id="box"><span class="p">&gt;</span><textarea id="in" rows="1" spellcheck="false" autocomplete="off" autofocus placeholder='Try "/models" or ask the clan model something'></textarea></div>
+    <div id="slash"></div>
+    <div id="under"><span class="l" id="hint">? for shortcuts</span><span class="r" id="status"></span></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
