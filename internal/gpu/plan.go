@@ -178,7 +178,7 @@ func Ranges(ls []int) string {
 type ErrNoFit struct{ Need, Have uint64 }
 
 func (e *ErrNoFit) Error() string {
-	return fmt.Sprintf("model needs %.1f GiB but the selected machines offer %.1f GiB", float64(e.Need)/(1<<30), float64(e.Have)/(1<<30))
+	return fmt.Sprintf("model needs %.1f GB but the selected machines offer %.1f GB", float64(e.Need)/1e9, float64(e.Have)/1e9)
 }
 
 // Usable is how much of a memory budget the planner fills with weights; the

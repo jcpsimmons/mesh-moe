@@ -60,11 +60,14 @@ func (s *clanServer) Sync(ctx context.Context, req *mogv1.ClanSyncRequest) (*mog
 
 func (h *Hub) syncReply() *mogv1.ClanSyncResponse {
 	h.mu.Lock()
-	c := h.clan
+	c, lic := h.clan, ""
+	if c != nil {
+		lic = c.License
+	}
 	h.mu.Unlock()
 	r := &mogv1.ClanSyncResponse{Self: h.selfMember(), Known: h.knownMembers()}
 	if c != nil {
-		r.Proof, r.License = clan.Proof(c.Secret, c.ID, h.ID.ID), c.License
+		r.Proof, r.License = clan.Proof(c.Secret, c.ID, h.ID.ID), lic
 	}
 	return r
 }
@@ -209,8 +212,11 @@ func (h *Hub) syncOnce() {
 	if len(targets) == 0 {
 		return
 	}
+	h.mu.Lock()
+	lic := c.License
+	h.mu.Unlock()
 	req := &mogv1.ClanSyncRequest{ClanId: c.ID, Proof: clan.Proof(c.Secret, c.ID, h.ID.ID),
-		Self: h.selfMember(), Known: h.knownMembers(), License: c.License}
+		Self: h.selfMember(), Known: h.knownMembers(), License: lic}
 	var wg sync.WaitGroup
 	for pid, specs := range targets {
 		wg.Add(1)

@@ -277,6 +277,15 @@ func (r *Roster) Fail(peerID string) {
 	r.mu.Unlock()
 }
 
+// Offline marks a member as gone until the next successful direct sync.
+func (r *Roster) Offline(peerID string) {
+	r.mu.Lock()
+	if e := r.m[peerID]; e != nil {
+		e.LastSeen = time.Time{}
+	}
+	r.mu.Unlock()
+}
+
 // Forget drops a member (for example one that has been unreachable for days).
 func (r *Roster) Forget(peerID string) {
 	r.mu.Lock()

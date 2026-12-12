@@ -21,6 +21,7 @@ type globals struct {
 	configPath string
 	jsonOut    bool
 	verbose    bool
+	hub        string
 	cfg        *Config
 	out        io.Writer
 }
@@ -67,6 +68,12 @@ Stop renting cloud APIs like an NPC. Run real GGUFs across your own GPUs
 		newID(g),
 		newGraph(g),
 		newChat(g),
+		newClanCmd(g),
+		newModelsCmd(g),
+		newRaidCmd(g),
+		newLoadout(g),
+		newLicenseCmd(g),
+		newEngineCmd(g),
 	)
 	return root
 }

@@ -293,8 +293,8 @@ func (l *Library) Start(spec Spec) (*Download, error) {
 	l.mu.Lock()
 	l.downloads[spec.File] = d
 	l.mu.Unlock()
-	go l.run(ctx, d, spec, dst)
 	c := *d
+	go l.run(ctx, d, spec, dst)
 	return &c, nil
 }
 

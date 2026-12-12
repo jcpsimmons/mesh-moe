@@ -209,11 +209,9 @@ func (r *raid) supervise(ctx context.Context) {
 		r.mu.Lock()
 		p := r.llama
 		r.mu.Unlock()
+		dropped := ""
 		if err == nil && p != nil {
-			select {
-			case <-p.Done():
-			case <-ctx.Done():
-			}
+			dropped = r.watch(ctx, p)
 		}
 		cancel() // closes this run's tunnels
 		p.Stop()
@@ -230,7 +228,11 @@ func (r *raid) supervise(ctx context.Context) {
 			if time.Since(started) > 30*time.Second {
 				attempt = 0
 			}
-			r.set("restarting", "the engine stopped ("+lastLine(p.Tail(40))+"); re-planning around whoever is still online")
+			why := "the engine stopped (" + lastLine(p.Tail(40)) + ")"
+			if dropped != "" {
+				why, wait = dropped+" dropped out", time.Second
+			}
+			r.set("restarting", why+"; re-planning around whoever is still online")
 		}
 		r.mu.Lock()
 		r.llama, r.url, r.plan = nil, "", nil
@@ -246,6 +248,39 @@ func (r *raid) supervise(ctx context.Context) {
 	r.mu.Unlock()
 	p.Stop()
 	r.set("stopped", "")
+}
+
+// watch blocks until the engine exits or a lender's tunnel goes quiet. The
+// engine holds one connection per lender for as long as it runs, so a lender
+// with none has dropped; it returns that lender's name so the raid rebuilds
+// right away instead of failing the next request.
+func (r *raid) watch(ctx context.Context, p interface{ Done() <-chan struct{} }) string {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-p.Done():
+			return ""
+		case <-ctx.Done():
+			return ""
+		case <-t.C:
+		}
+		r.mu.Lock()
+		plan, out := r.plan, r.out
+		var gone string
+		if plan != nil {
+			for _, rm := range plan.Remotes {
+				if c := out[rm.PeerID]; c != nil && c.Conns.Load() == 0 {
+					gone = rm.Name
+					r.h.roster.Offline(rm.PeerID)
+				}
+			}
+		}
+		r.mu.Unlock()
+		if gone != "" {
+			return gone
+		}
+	}
 }
 
 // lenders lists clanmates able to hold part of this model right now,
@@ -640,14 +675,11 @@ func (h *Hub) benchRaid(ctx context.Context) (float64, error) {
 }
 
 func human(b uint64) string {
-	const u = 1024
-	if b < u {
-		return fmt.Sprintf("%d B", b)
+	switch {
+	case b >= 1e9:
+		return fmt.Sprintf("%.1f GB", float64(b)/1e9)
+	case b >= 1e6:
+		return fmt.Sprintf("%.0f MB", float64(b)/1e6)
 	}
-	div, exp := uint64(u), 0
-	for n := b / u; n >= u; n /= u {
-		div *= u
-		exp++
-	}
-	return fmt.Sprintf("%.1f %ciB", float64(b)/float64(div), "KMGTPE"[exp])
+	return fmt.Sprintf("%d B", b)
 }
