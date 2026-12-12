@@ -33,7 +33,7 @@ What I measured on an RTX 5090 Linux box plus an M4 Max Mac capped to lend 20 GB
 Things to know before you trust it:
 
 - Each lending machine needs its own copy of the model file. Weights never cross the network. Activations do, and the machine leading the raid sees the prompts. Form clans with people you trust.
-- Everyone needs the same llama.cpp build. `meshmog engine install` pins one.
+- Everyone needs the same llama.cpp build. The first `meshmog up` (or `meshmog engine install`) downloads the pinned release, currently `b13171` from ggml-org/llama.cpp.
 - Connections between clanmates are mutual TLS 1.3 bound to each machine's key, and a machine without the clan secret is refused. The browser app and API listen on loopback only.
 - Supported today: Nvidia on Linux and Apple Silicon Macs. Windows runs through WSL2.
 
