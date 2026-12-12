@@ -37,6 +37,17 @@ Things to know before you trust it:
 - Connections between clanmates are mutual TLS 1.3 bound to each machine's key, and a machine without the clan secret is refused. The browser app and API listen on loopback only.
 - Supported today: Nvidia on Linux and Apple Silicon Macs. Windows runs through WSL2.
 
+### Desktop app
+
+`desktop/` wraps the same app in an Electron window. It starts the hub for you, shows the app, and stops the hub when you quit. If a hub is already running from a terminal it uses that one and leaves it alone.
+
+```bash
+cd desktop && npm install
+npm start            # run from source (uses a meshmog binary on your PATH or in desktop/bin)
+npm run dist:mac     # build a signed .dmg and .zip for Apple Silicon into desktop/dist
+npm run dist:linux   # build an AppImage for x64 Linux
+```
+
 ### Free and Pro
 
 Everything in this repository is MIT licensed. Clans of up to 4 machines are free. A Pro license ($30 a month per clan, one license covers every member) raises that to 16 machines and turns on parallel slots, auto-tune, and the fair-share ledger. The license is a signed file verified offline against a public key in `internal/license`. There is no account and no server. Paying for Pro is how the project gets funded.

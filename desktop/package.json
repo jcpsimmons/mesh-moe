@@ -1,0 +1,51 @@
+{
+  "name": "meshmog-desktop",
+  "productName": "meshmog",
+  "version": "0.1.0",
+  "description": "Desktop app for meshmog: pool GPUs with friends and run one big model together.",
+  "author": "Dr. Josh C. Simmons",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "bin:mac": "cd .. && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o desktop/bin/meshmog ./cmd/meshmog",
+    "bin:linux": "cd .. && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o desktop/bin/meshmog ./cmd/meshmog",
+    "dist:mac": "npm run bin:mac && electron-builder --mac --arm64",
+    "dist:linux": "npm run bin:linux && electron-builder --linux --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "wtf.pdl.meshmog",
+    "files": [
+      "main.js",
+      "splash.html"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/meshmog",
+        "to": "bin/meshmog"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "hardenedRuntime": true,
+      "notarize": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development"
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  }
+}
