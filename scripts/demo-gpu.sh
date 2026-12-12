@@ -119,5 +119,5 @@ echo
 echo "== graph"
 "$BIN" --config "$CFG" graph --once --width "${COLUMNS:-110}"
 echo
-echo "Both daemons are still running. Live view:  $BIN --config $CFG graph"
+echo "Both daemons are still running. Chat + live graph:  $BIN --config $CFG chat"
 echo "More prompts:  $BIN --config $CFG run -p '...'      Stop:  $0 stop"

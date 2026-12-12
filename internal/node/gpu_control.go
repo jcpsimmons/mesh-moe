@@ -55,7 +55,7 @@ func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlS
 	}
 	body, _ := json.Marshal(map[string]any{
 		"model":    "mesh-moe",
-		"messages": []map[string]string{{"role": "user", "content": req.GetPrompt()}},
+		"messages": chatMessages(req),
 		"stream":   true, "max_tokens": maxTok,
 		"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.5,
 		"timings_per_token": false,
@@ -285,4 +285,16 @@ func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.T
 	d.mu.Unlock()
 	sort.Slice(r.Edges, func(i, j int) bool { return r.Edges[i].To < r.Edges[j].To })
 	return r, nil
+}
+
+func chatMessages(req *moev1.GenerateRequest) []map[string]string {
+	msgs := make([]map[string]string, 0, len(req.GetHistory())+1)
+	for _, t := range req.GetHistory() {
+		role := t.GetRole()
+		if role != "assistant" {
+			role = "user"
+		}
+		msgs = append(msgs, map[string]string{"role": role, "content": t.GetContent()})
+	}
+	return append(msgs, map[string]string{"role": "user", "content": req.GetPrompt()})
 }

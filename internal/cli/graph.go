@@ -75,6 +75,8 @@ type graphModel struct {
 	phase float64
 	hist  []float64 // total bytes/s, newest last
 	pos   map[string]float64
+	// embedded: drawn above the chat panel (no footer, fit height)
+	embedded bool
 }
 
 func (m *graphModel) Init() tea.Cmd { return tea.Batch(m.fetch(), frame()) }
@@ -255,7 +257,7 @@ func spark(vals []float64, n int) string {
 	}
 	var b strings.Builder
 	for i := 0; i < n-len(vals); i++ {
-		b.WriteRune(' ')
+		b.WriteRune(tr[0]) // flat baseline so the strip always spans the row
 	}
 	for _, v := range vals {
 		i := int(math.Round(v / mx * float64(len(tr)-1)))
@@ -294,7 +296,7 @@ func (m *graphModel) render() string {
 	}
 
 	const boxH = 7
-	boxW := max(28, min(36, (w-44)/2))
+	boxW := max(28, min(48, (w-46)/2))
 	graphH := max(boxH, len(peers)*(boxH+1)-1)
 	header := 3
 	footer := 9
@@ -392,6 +394,10 @@ func (m *graphModel) render() string {
 		if e != nil {
 			lineCol = "#6C6C6C"
 		}
+		live := active && t.GetState() == "generating"
+		if live {
+			lineCol = "#D0D0D0"
+		}
 		for k, pt := range path {
 			r := '─'
 			if k > 0 && k < len(path)-1 {
@@ -449,7 +455,10 @@ func (m *graphModel) render() string {
 			}
 			lbl1 := fmt.Sprintf("→ %s  ← %s", rate(e.GetTxBps()), rate(e.GetRxBps()))
 			lbl2 := fmt.Sprintf("%s ↑ · %s ↓ · %d frames", human(e.GetTxBytes()), human(e.GetRxBytes()), e.GetFrames())
-			c.text(lx, ly, fit(lbl1, px-lx-1), "#FFFFFF", true, false)
+			if live {
+				lbl1 = "● live  " + lbl1
+			}
+			c.text(lx, ly, fit(lbl1, px-lx-1), map[bool]string{true: "#5FFFAF", false: "#FFFFFF"}[live], true, false)
 			c.text(lx, y1+1, fit(lbl2, px-lx-1), "", false, true)
 			if e.GetRttMs() > 0 {
 				c.text(lx, y1+2, fit(fmt.Sprintf("rtt %.0f ms · mTLS tunnel · %d conn", e.GetRttMs(), e.GetConns()), px-lx-1), "", false, true)
@@ -491,7 +500,11 @@ func (m *graphModel) render() string {
 		c.text(1, y, fmt.Sprintf("last generation  %.1f tok/s · prompt %.0f tok/s · %d tokens total",
 			t.GetTokensPerSec(), t.GetPromptPerSec(), t.GetTokensTotal()), "#FFFFFF", false, false)
 	} else {
-		c.text(1, y, "last generation  — (run `mesh-moe run -p ...` in another pane)", "", false, true)
+		hint := "— (run `mesh-moe run -p ...` in another pane, or use `mesh-moe chat`)"
+		if m.embedded {
+			hint = "— (type a prompt below)"
+		}
+		c.text(1, y, "last generation  "+hint, "", false, true)
 	}
 	y++
 	var cur float64
@@ -501,6 +514,10 @@ func (m *graphModel) render() string {
 	c.text(1, y, "traffic", "", false, true)
 	c.text(20, y, spark(m.hist, w-36), "#5FD7FF", false, false)
 	c.text(w-15, y, rate(cur), "#FFFFFF", false, false)
+	if m.embedded {
+		c.cells = c.cells[:min(len(c.cells), y+1)]
+		return c.String()
+	}
 	y += 2
 	if m.cl != nil {
 		c.text(1, y, "q quit · ● requests to peers · ◆ results back", "", false, true)

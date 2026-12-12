@@ -60,8 +60,11 @@ Every command takes `--json` and `--config` (default `~/.mesh-moe/config.yaml`).
 make llama LLAMA_REF=<commit>   # llama.cpp with ggml RPC; same commit on every node
 make demo-gpu                   # this Mac + a CUDA box over the tailnet (scripts/demo-gpu.sh)
 COMPARE=1 make demo-gpu         # also benchmark experts vs layers vs local-only
-mesh-moe --config ~/.mesh-moe/gpu.yaml graph   # live node graph
+mesh-moe --config ~/.mesh-moe/gpu.yaml chat    # graph on top, conversation below
+mesh-moe --config ~/.mesh-moe/gpu.yaml graph   # graph only
 ```
+
+![mesh-moe chat](docs/chat.gif)
 
 By hand, with the same GGUF on both machines:
 
@@ -146,6 +149,7 @@ network they cost more than they save:
 | `cache status --layer --top` | Shows hit rate, hot and warm tier usage, promotions, demotions, evictions, prefetch counters, predictor recall, and the hottest experts. |
 | `peers list --sort rtt\|bandwidth\|experts` | Lists peers with EWMA RTT, observed bandwidth, advertised expert ranges, trust, and audit results. |
 | `bench --concurrency --prompt-len --gen-len --requests --mode` | Single-stream latency (concurrency 1) or concurrent throughput: tok/s, p50/p95 latency, hit rate, bytes moved. |
+| `chat [--max-tokens --history]` | One screen: the live graph on top, a multi-turn conversation below, the prompt at the bottom. Each reply shows decode speed and network use. Prompts typed mid-reply are queued. |
 | `graph [--once]` | Live terminal node graph: nodes, GPUs, placement, animated per-link traffic. Works on both backends. |
 | `id` | Prints this node's key-bound peer id (for a GPU host's `--allow-peer`). |
 | `daemon --backend llama --role client\|host\|both --gguf --placement experts\|layers --remote-layers --allow-peer --llama-arg --local-only` | The GPU backend (see above). |

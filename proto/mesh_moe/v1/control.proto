@@ -63,6 +63,12 @@ message GenerateRequest {
   uint32 max_tokens = 3;
   uint32 prefetch_depth = 4;
   string session_id = 5;
+  repeated ChatTurn history = 6; // llama backend: earlier turns of a chat (oldest first)
+}
+
+message ChatTurn {
+  string role = 1; // user | assistant
+  string content = 2;
 }
 
 message GenerateEvent {

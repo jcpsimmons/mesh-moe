@@ -436,6 +436,7 @@ type GenerateRequest struct {
 	MaxTokens     uint32                 `protobuf:"varint,3,opt,name=max_tokens,json=maxTokens,proto3" json:"max_tokens,omitempty"`
 	PrefetchDepth uint32                 `protobuf:"varint,4,opt,name=prefetch_depth,json=prefetchDepth,proto3" json:"prefetch_depth,omitempty"`
 	SessionId     string                 `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	History       []*ChatTurn            `protobuf:"bytes,6,rep,name=history,proto3" json:"history,omitempty"` // llama backend: earlier turns of a chat (oldest first)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -505,6 +506,65 @@ func (x *GenerateRequest) GetSessionId() string {
 	return ""
 }
 
+func (x *GenerateRequest) GetHistory() []*ChatTurn {
+	if x != nil {
+		return x.History
+	}
+	return nil
+}
+
+type ChatTurn struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          string                 `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"` // user | assistant
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatTurn) Reset() {
+	*x = ChatTurn{}
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatTurn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatTurn) ProtoMessage() {}
+
+func (x *ChatTurn) ProtoReflect() protoreflect.Message {
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatTurn.ProtoReflect.Descriptor instead.
+func (*ChatTurn) Descriptor() ([]byte, []int) {
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ChatTurn) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *ChatTurn) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
 type GenerateEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TokenId       uint32                 `protobuf:"varint,1,opt,name=token_id,json=tokenId,proto3" json:"token_id,omitempty"`
@@ -518,7 +578,7 @@ type GenerateEvent struct {
 
 func (x *GenerateEvent) Reset() {
 	*x = GenerateEvent{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +590,7 @@ func (x *GenerateEvent) String() string {
 func (*GenerateEvent) ProtoMessage() {}
 
 func (x *GenerateEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +603,7 @@ func (x *GenerateEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateEvent.ProtoReflect.Descriptor instead.
 func (*GenerateEvent) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{5}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GenerateEvent) GetTokenId() uint32 {
@@ -601,7 +661,7 @@ type GenerateStats struct {
 
 func (x *GenerateStats) Reset() {
 	*x = GenerateStats{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +673,7 @@ func (x *GenerateStats) String() string {
 func (*GenerateStats) ProtoMessage() {}
 
 func (x *GenerateStats) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +686,7 @@ func (x *GenerateStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateStats.ProtoReflect.Descriptor instead.
 func (*GenerateStats) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{6}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GenerateStats) GetPromptTokens() uint32 {
@@ -723,7 +783,7 @@ type CacheStatusRequest struct {
 
 func (x *CacheStatusRequest) Reset() {
 	*x = CacheStatusRequest{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -735,7 +795,7 @@ func (x *CacheStatusRequest) String() string {
 func (*CacheStatusRequest) ProtoMessage() {}
 
 func (x *CacheStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -748,7 +808,7 @@ func (x *CacheStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheStatusRequest.ProtoReflect.Descriptor instead.
 func (*CacheStatusRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{7}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CacheStatusRequest) GetLayer() int32 {
@@ -777,7 +837,7 @@ type ExpertHeat struct {
 
 func (x *ExpertHeat) Reset() {
 	*x = ExpertHeat{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +849,7 @@ func (x *ExpertHeat) String() string {
 func (*ExpertHeat) ProtoMessage() {}
 
 func (x *ExpertHeat) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +862,7 @@ func (x *ExpertHeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpertHeat.ProtoReflect.Descriptor instead.
 func (*ExpertHeat) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{8}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ExpertHeat) GetLayerId() uint32 {
@@ -858,7 +918,7 @@ type CacheStatusResponse struct {
 
 func (x *CacheStatusResponse) Reset() {
 	*x = CacheStatusResponse{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -870,7 +930,7 @@ func (x *CacheStatusResponse) String() string {
 func (*CacheStatusResponse) ProtoMessage() {}
 
 func (x *CacheStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -883,7 +943,7 @@ func (x *CacheStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheStatusResponse.ProtoReflect.Descriptor instead.
 func (*CacheStatusResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{9}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CacheStatusResponse) GetHits() uint64 {
@@ -1014,7 +1074,7 @@ type ListPeersRequest struct {
 
 func (x *ListPeersRequest) Reset() {
 	*x = ListPeersRequest{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1086,7 @@ func (x *ListPeersRequest) String() string {
 func (*ListPeersRequest) ProtoMessage() {}
 
 func (x *ListPeersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1099,7 @@ func (x *ListPeersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeersRequest.ProtoReflect.Descriptor instead.
 func (*ListPeersRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{10}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListPeersRequest) GetSort() string {
@@ -1067,7 +1127,7 @@ type PeerInfo struct {
 
 func (x *PeerInfo) Reset() {
 	*x = PeerInfo{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1079,7 +1139,7 @@ func (x *PeerInfo) String() string {
 func (*PeerInfo) ProtoMessage() {}
 
 func (x *PeerInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1092,7 +1152,7 @@ func (x *PeerInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerInfo.ProtoReflect.Descriptor instead.
 func (*PeerInfo) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{11}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PeerInfo) GetPeerId() string {
@@ -1174,7 +1234,7 @@ type ListPeersResponse struct {
 
 func (x *ListPeersResponse) Reset() {
 	*x = ListPeersResponse{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1246,7 @@ func (x *ListPeersResponse) String() string {
 func (*ListPeersResponse) ProtoMessage() {}
 
 func (x *ListPeersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1259,7 @@ func (x *ListPeersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeersResponse.ProtoReflect.Descriptor instead.
 func (*ListPeersResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{12}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListPeersResponse) GetPeers() []*PeerInfo {
@@ -1254,7 +1314,7 @@ const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"\x0etokens_per_sec\x18\n" +
 	" \x01(\x01R\ftokensPerSec\x12!\n" +
 	"\ftokens_total\x18\v \x01(\x04R\vtokensTotal\x12$\n" +
-	"\x0eprompt_per_sec\x18\f \x01(\x01R\fpromptPerSec\"\xa2\x01\n" +
+	"\x0eprompt_per_sec\x18\f \x01(\x01R\fpromptPerSec\"\xd3\x01\n" +
 	"\x0fGenerateRequest\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x1d\n" +
@@ -1262,7 +1322,11 @@ const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"max_tokens\x18\x03 \x01(\rR\tmaxTokens\x12%\n" +
 	"\x0eprefetch_depth\x18\x04 \x01(\rR\rprefetchDepth\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x05 \x01(\tR\tsessionId\"\xac\x01\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12/\n" +
+	"\ahistory\x18\x06 \x03(\v2\x15.mesh_moe.v1.ChatTurnR\ahistory\"8\n" +
+	"\bChatTurn\x12\x12\n" +
+	"\x04role\x18\x01 \x01(\tR\x04role\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\"\xac\x01\n" +
 	"\rGenerateEvent\x12\x19\n" +
 	"\btoken_id\x18\x01 \x01(\rR\atokenId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12&\n" +
@@ -1351,41 +1415,43 @@ func file_mesh_moe_v1_control_proto_rawDescGZIP() []byte {
 	return file_mesh_moe_v1_control_proto_rawDescData
 }
 
-var file_mesh_moe_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_mesh_moe_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_mesh_moe_v1_control_proto_goTypes = []any{
 	(*TopologyRequest)(nil),     // 0: mesh_moe.v1.TopologyRequest
 	(*TopologyNode)(nil),        // 1: mesh_moe.v1.TopologyNode
 	(*TopologyEdge)(nil),        // 2: mesh_moe.v1.TopologyEdge
 	(*TopologyResponse)(nil),    // 3: mesh_moe.v1.TopologyResponse
 	(*GenerateRequest)(nil),     // 4: mesh_moe.v1.GenerateRequest
-	(*GenerateEvent)(nil),       // 5: mesh_moe.v1.GenerateEvent
-	(*GenerateStats)(nil),       // 6: mesh_moe.v1.GenerateStats
-	(*CacheStatusRequest)(nil),  // 7: mesh_moe.v1.CacheStatusRequest
-	(*ExpertHeat)(nil),          // 8: mesh_moe.v1.ExpertHeat
-	(*CacheStatusResponse)(nil), // 9: mesh_moe.v1.CacheStatusResponse
-	(*ListPeersRequest)(nil),    // 10: mesh_moe.v1.ListPeersRequest
-	(*PeerInfo)(nil),            // 11: mesh_moe.v1.PeerInfo
-	(*ListPeersResponse)(nil),   // 12: mesh_moe.v1.ListPeersResponse
+	(*ChatTurn)(nil),            // 5: mesh_moe.v1.ChatTurn
+	(*GenerateEvent)(nil),       // 6: mesh_moe.v1.GenerateEvent
+	(*GenerateStats)(nil),       // 7: mesh_moe.v1.GenerateStats
+	(*CacheStatusRequest)(nil),  // 8: mesh_moe.v1.CacheStatusRequest
+	(*ExpertHeat)(nil),          // 9: mesh_moe.v1.ExpertHeat
+	(*CacheStatusResponse)(nil), // 10: mesh_moe.v1.CacheStatusResponse
+	(*ListPeersRequest)(nil),    // 11: mesh_moe.v1.ListPeersRequest
+	(*PeerInfo)(nil),            // 12: mesh_moe.v1.PeerInfo
+	(*ListPeersResponse)(nil),   // 13: mesh_moe.v1.ListPeersResponse
 }
 var file_mesh_moe_v1_control_proto_depIdxs = []int32{
 	1,  // 0: mesh_moe.v1.TopologyResponse.nodes:type_name -> mesh_moe.v1.TopologyNode
 	2,  // 1: mesh_moe.v1.TopologyResponse.edges:type_name -> mesh_moe.v1.TopologyEdge
-	6,  // 2: mesh_moe.v1.GenerateEvent.stats:type_name -> mesh_moe.v1.GenerateStats
-	8,  // 3: mesh_moe.v1.CacheStatusResponse.top_experts:type_name -> mesh_moe.v1.ExpertHeat
-	11, // 4: mesh_moe.v1.ListPeersResponse.peers:type_name -> mesh_moe.v1.PeerInfo
-	4,  // 5: mesh_moe.v1.LocalControlService.Generate:input_type -> mesh_moe.v1.GenerateRequest
-	7,  // 6: mesh_moe.v1.LocalControlService.CacheStatus:input_type -> mesh_moe.v1.CacheStatusRequest
-	10, // 7: mesh_moe.v1.LocalControlService.ListPeers:input_type -> mesh_moe.v1.ListPeersRequest
-	0,  // 8: mesh_moe.v1.LocalControlService.Topology:input_type -> mesh_moe.v1.TopologyRequest
-	5,  // 9: mesh_moe.v1.LocalControlService.Generate:output_type -> mesh_moe.v1.GenerateEvent
-	9,  // 10: mesh_moe.v1.LocalControlService.CacheStatus:output_type -> mesh_moe.v1.CacheStatusResponse
-	12, // 11: mesh_moe.v1.LocalControlService.ListPeers:output_type -> mesh_moe.v1.ListPeersResponse
-	3,  // 12: mesh_moe.v1.LocalControlService.Topology:output_type -> mesh_moe.v1.TopologyResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	5,  // 2: mesh_moe.v1.GenerateRequest.history:type_name -> mesh_moe.v1.ChatTurn
+	7,  // 3: mesh_moe.v1.GenerateEvent.stats:type_name -> mesh_moe.v1.GenerateStats
+	9,  // 4: mesh_moe.v1.CacheStatusResponse.top_experts:type_name -> mesh_moe.v1.ExpertHeat
+	12, // 5: mesh_moe.v1.ListPeersResponse.peers:type_name -> mesh_moe.v1.PeerInfo
+	4,  // 6: mesh_moe.v1.LocalControlService.Generate:input_type -> mesh_moe.v1.GenerateRequest
+	8,  // 7: mesh_moe.v1.LocalControlService.CacheStatus:input_type -> mesh_moe.v1.CacheStatusRequest
+	11, // 8: mesh_moe.v1.LocalControlService.ListPeers:input_type -> mesh_moe.v1.ListPeersRequest
+	0,  // 9: mesh_moe.v1.LocalControlService.Topology:input_type -> mesh_moe.v1.TopologyRequest
+	6,  // 10: mesh_moe.v1.LocalControlService.Generate:output_type -> mesh_moe.v1.GenerateEvent
+	10, // 11: mesh_moe.v1.LocalControlService.CacheStatus:output_type -> mesh_moe.v1.CacheStatusResponse
+	13, // 12: mesh_moe.v1.LocalControlService.ListPeers:output_type -> mesh_moe.v1.ListPeersResponse
+	3,  // 13: mesh_moe.v1.LocalControlService.Topology:output_type -> mesh_moe.v1.TopologyResponse
+	10, // [10:14] is the sub-list for method output_type
+	6,  // [6:10] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_mesh_moe_v1_control_proto_init() }
@@ -1399,7 +1465,7 @@ func file_mesh_moe_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mesh_moe_v1_control_proto_rawDesc), len(file_mesh_moe_v1_control_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
