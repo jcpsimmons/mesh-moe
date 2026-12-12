@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
-	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/scheduler"
 )
 
 // Registry is the control plane: peer discovery, expert provider records, and
@@ -34,7 +34,7 @@ type Registry struct {
 	ids       map[string]string
 	providers map[model.Key][]string
 	hosted    map[string][]model.Key
-	status    map[string]*moev1.StatusResponse
+	status    map[string]*mogv1.StatusResponse
 }
 
 func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *scheduler.Selector) *Registry {
@@ -42,7 +42,7 @@ func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *sche
 		Self: self, ModelID: modelID, Pool: pool, Selector: sel, Log: slog.Default(),
 		addrs: map[string]bool{}, ids: map[string]string{},
 		providers: map[model.Key][]string{}, hosted: map[string][]model.Key{},
-		status: map[string]*moev1.StatusResponse{},
+		status: map[string]*mogv1.StatusResponse{},
 	}
 	for _, a := range bootstrap {
 		if a != "" && a != self {
@@ -191,10 +191,10 @@ func (r *Registry) PeerID(addr string) string {
 }
 
 // Statuses returns the latest advertisement of every live same-model peer.
-func (r *Registry) Statuses() map[string]*moev1.StatusResponse {
+func (r *Registry) Statuses() map[string]*mogv1.StatusResponse {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	out := make(map[string]*moev1.StatusResponse, len(r.status))
+	out := make(map[string]*mogv1.StatusResponse, len(r.status))
 	for a, s := range r.status {
 		out[a] = s
 	}

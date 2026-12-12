@@ -11,8 +11,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/identity"
 )
 
 func echoServer(t *testing.T) string {
@@ -51,7 +51,7 @@ func tunnelPair(t *testing.T, allow func(string) bool) (*Pool, string, *TunnelCo
 		}}
 	s.Init()
 	gs := grpc.NewServer(grpc.Creds(credentials.NewTLS(srvID.ServerTLS())))
-	moev1.RegisterSwarmInferenceServiceServer(gs, s)
+	mogv1.RegisterSwarmInferenceServiceServer(gs, s)
 	l, _ := net.Listen("tcp", "127.0.0.1:0")
 	go func() { _ = gs.Serve(l) }()
 	t.Cleanup(gs.Stop)
@@ -101,11 +101,11 @@ func TestTunnelAllowlist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = st.Send(&moev1.TunnelFrame{Data: []byte("x")})
+	_ = st.Send(&mogv1.TunnelFrame{Data: []byte("x")})
 	if _, err := st.Recv(); err == nil {
 		t.Fatal("non-allowlisted peer got a tunnel")
 	}
-	if _, err := pool.Stage(context.Background(), addr, &moev1.StageRequest{}); err == nil {
+	if _, err := pool.Stage(context.Background(), addr, &mogv1.StageRequest{}); err == nil {
 		t.Fatal("non-allowlisted peer could stage")
 	}
 }

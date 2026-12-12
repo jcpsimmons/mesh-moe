@@ -6,8 +6,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 // Backbone holds the dense, always-local parameters: embeddings, attention,

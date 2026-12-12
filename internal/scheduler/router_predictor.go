@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/engine"
 )
 
 // Predictor guesses which experts upcoming layers will pick while the current

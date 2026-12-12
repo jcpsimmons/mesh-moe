@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/identity"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 func newInit(g *globals) *cobra.Command {
@@ -18,18 +18,18 @@ func newInit(g *globals) *cobra.Command {
 		force                     bool
 	)
 	cmd := &cobra.Command{
-		Use:   "init",
-		Short: "Create the local dense backbone, model manifest and node identity",
-		Long: `init writes the dense backbone (embeddings, attention, routers, shared
-experts) and a manifest whose per-expert SHA-256 digests are pinned by a
-Merkle root, then creates this node's ed25519 identity.
+		Use:     "redpill",
+		Aliases: []string{"init"},
+		Short:   "Redpill this node: write the local dense backbone, Merkle manifest, and ed25519 identity",
+		Long: `redpill (alias: init) bootstraps a node off normie single-box inference: it
+writes the dense backbone (embeddings, attention, routers, shared experts), a
+manifest whose per-expert SHA-256 digests are pinned by a Merkle root so glowie
+peers cannot poison your weights, and an ed25519 node identity.
 
-Models are the built-in synthetic presets (synthetic-tiny, synthetic-small,
-synthetic-base). They are derived deterministically from --seed, so every
-node that inits the same model and seed agrees on the Merkle root and can
-serve shards to the others. --experts picks which expert shards to keep on
-disk: "none" for a pure client, "all", "0-15" (expert ids, every layer), or
-"L0-3:0-15".`,
+Built-in larping presets (synthetic-tiny, synthetic-small, synthetic-base) are
+derived deterministically from --seed, so every node with the same model and
+seed agrees on the Merkle root. --experts picks which shards to keep on disk:
+"none" for a pure client, "all", "0-15", or "L0-3:0-15".`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c := g.cfg
 			if cmd.Flags().Changed("model") {

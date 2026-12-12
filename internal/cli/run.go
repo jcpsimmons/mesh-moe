@@ -13,7 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 func normMode(m string) string {
@@ -32,21 +32,21 @@ func newRun(g *globals) *cobra.Command {
 		depth, maxTokens, concurrency      int
 	)
 	cmd := &cobra.Command{
-		Use:   "run",
-		Short: "Run inference against the local daemon",
-		Long: `run streams tokens from the local daemon.
+		Use:     "mog",
+		Aliases: []string{"run"},
+		Short:   "Run inference across the swarm: stream, remote, hybrid, or batch",
+		Long: `mog (alias: run) streams tokens from the local meshmog daemon.
 
 --mode stream   pull missing expert weights into the local cache (WAN default)
 --mode remote   send hidden states to peers hosting the experts (LAN)
---mode hybrid   remote-exec on peers under runtime.hybrid_max_rtt_ms, stream the rest
---mode batch    queue many prompts (--prompt-file, or stdin, one per line) and
-                run them --concurrency at a time; emits JSON lines. The per-prompt
-                execution mode is --exec-mode.
+--mode hybrid   remote-exec on low-RTT gigachad peers, stream from the rest
+--mode batch    queue prompts (--prompt-file or stdin, one per line) and run
+                them --concurrency at a time; emits JSON lines.
 
-With --backend synthetic the weights are random, so the output text is
-meaningless: what run demonstrates is the data path (cache hits, streamed
-bytes, remote calls). With --backend llama it is a real model, and --mode
-is ignored: placement is fixed when the daemon starts.`,
+With --backend synthetic (or larping) the weights are random, so the output
+text is pure schizo noise: what mog demonstrates is the data path (cache hits,
+streamed bytes, remote calls). With --backend llama it is a real GGUF model,
+and --mode is ignored because placement is fixed at daemon startup.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cl, closeFn, err := g.control()
 			if err != nil {
@@ -83,12 +83,12 @@ func prefetchArg(d int) uint32 {
 type genOut struct {
 	Prompt string               `json:"prompt"`
 	Text   string               `json:"text"`
-	Stats  *moev1.GenerateStats `json:"stats"`
+	Stats  *mogv1.GenerateStats `json:"stats"`
 	Error  string               `json:"error,omitempty"`
 }
 
-func generate(ctx context.Context, cl moev1.LocalControlServiceClient, prompt, mode string, depth, maxTokens int, onTok func(string)) (*genOut, error) {
-	st, err := cl.Generate(ctx, &moev1.GenerateRequest{Prompt: prompt, Mode: mode, MaxTokens: uint32(maxTokens), PrefetchDepth: prefetchArg(depth)})
+func generate(ctx context.Context, cl mogv1.LocalControlServiceClient, prompt, mode string, depth, maxTokens int, onTok func(string)) (*genOut, error) {
+	st, err := cl.Generate(ctx, &mogv1.GenerateRequest{Prompt: prompt, Mode: mode, MaxTokens: uint32(maxTokens), PrefetchDepth: prefetchArg(depth)})
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ func generate(ctx context.Context, cl moev1.LocalControlServiceClient, prompt, m
 	return out, nil
 }
 
-func runOne(g *globals, cl moev1.LocalControlServiceClient, prompt, mode string, depth, maxTokens int) error {
+func runOne(g *globals, cl mogv1.LocalControlServiceClient, prompt, mode string, depth, maxTokens int) error {
 	var onTok func(string)
 	if !g.jsonOut {
 		onTok = func(s string) { fmt.Fprint(g.out, s) }
@@ -147,7 +147,7 @@ func runOne(g *globals, cl moev1.LocalControlServiceClient, prompt, mode string,
 	return nil
 }
 
-func runBatch(g *globals, cl moev1.LocalControlServiceClient, file, single, mode string, depth, maxTokens, conc int) error {
+func runBatch(g *globals, cl mogv1.LocalControlServiceClient, file, single, mode string, depth, maxTokens, conc int) error {
 	var prompts []string
 	if single != "" {
 		prompts = append(prompts, single)

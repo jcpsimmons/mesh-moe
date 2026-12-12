@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/gguf"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/gguf"
 )
 
 // HashThreshold mirrors ggml-rpc: only tensors strictly larger than this are
@@ -45,7 +45,7 @@ func NewStager(f *gguf.File, dir string) (*Stager, error) {
 	return s, nil
 }
 
-func (s *Stager) indexPath() string { return filepath.Join(s.Dir, "mesh-moe-index.json") }
+func (s *Stager) indexPath() string { return filepath.Join(s.Dir, "meshmog-index.json") }
 
 func (s *Stager) saveIndex() {
 	s.mu.Lock()
@@ -59,9 +59,9 @@ func (s *Stager) saveIndex() {
 
 // Stage caches the named tensors. Unknown names are an error; tensors at or
 // below HashThreshold are skipped (ggml-rpc always sends those inline).
-func (s *Stager) Stage(ctx context.Context, req *moev1.StageRequest) *moev1.StageResponse {
+func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.StageResponse {
 	t0 := time.Now()
-	resp := &moev1.StageResponse{}
+	resp := &mogv1.StageResponse{}
 	if fp := req.GetModelFingerprint(); fp != "" && fp != s.F.Fingerprint {
 		resp.Error = fmt.Sprintf("model fingerprint mismatch: have %s, asked for %s", s.F.Fingerprint, fp)
 		return resp

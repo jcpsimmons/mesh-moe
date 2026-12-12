@@ -11,8 +11,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 type entry struct {

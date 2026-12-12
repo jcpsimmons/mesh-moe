@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package mesh_moe.v1;
+package meshmog.v1;
 
-option go_package = "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1";
+option go_package = "github.com/jcpsimmons/meshmog/gen/meshmog/v1;meshmogv1";
 
 service SwarmInferenceService {
   // Bidirectional stream for low-latency remote expert execution (LAN/Regional)

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/codec"
 )
 
 // ExpertWeights is a decoded expert FFN (SwiGLU): out = W2 · (silu(W1 x) * (W3 x)).

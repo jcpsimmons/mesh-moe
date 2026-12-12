@@ -14,8 +14,8 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/identity"
 )
 
 var errNoShards = status.Error(codes.Unimplemented, "this node serves the GPU backend, not synthetic expert shards")
@@ -31,7 +31,7 @@ type TunnelCounters struct {
 const tunnelChunk = 256 << 10
 
 // Tunnel (server side) pipes the stream to the local ggml-rpc-server.
-func (s *Server) Tunnel(stream moev1.SwarmInferenceService_TunnelServer) error {
+func (s *Server) Tunnel(stream mogv1.SwarmInferenceService_TunnelServer) error {
 	target := ""
 	if s.TunnelTarget != nil {
 		target = s.TunnelTarget()
@@ -61,8 +61,8 @@ func (s *Server) Tunnel(stream moev1.SwarmInferenceService_TunnelServer) error {
 }
 
 type frameStream interface {
-	Send(*moev1.TunnelFrame) error
-	Recv() (*moev1.TunnelFrame, error)
+	Send(*mogv1.TunnelFrame) error
+	Recv() (*mogv1.TunnelFrame, error)
 }
 
 // pump copies conn->stream and stream->conn until either side ends.
@@ -76,7 +76,7 @@ func pump(ctx context.Context, c net.Conn, st frameStream, ctr *TunnelCounters) 
 		for {
 			n, err := c.Read(buf)
 			if n > 0 {
-				if serr := st.Send(&moev1.TunnelFrame{Data: append([]byte(nil), buf[:n]...)}); serr != nil {
+				if serr := st.Send(&mogv1.TunnelFrame{Data: append([]byte(nil), buf[:n]...)}); serr != nil {
 					errc <- serr
 					return
 				}
@@ -131,7 +131,7 @@ func callerID(ctx context.Context) string {
 }
 
 // StageTensors asks the node to stage tensors into its RPC cache.
-func (s *Server) StageTensors(ctx context.Context, req *moev1.StageRequest) (*moev1.StageResponse, error) {
+func (s *Server) StageTensors(ctx context.Context, req *mogv1.StageRequest) (*mogv1.StageResponse, error) {
 	if s.TunnelAllow != nil && !s.TunnelAllow(callerID(ctx)) {
 		return nil, status.Errorf(codes.PermissionDenied, "peer %s is not allowed to use this GPU", callerID(ctx))
 	}
@@ -174,7 +174,7 @@ func (p *Pool) ServeTunnel(ctx context.Context, lis net.Listener, addr string, c
 }
 
 // Stage asks a peer to stage tensors from its own model copy.
-func (p *Pool) Stage(ctx context.Context, addr string, req *moev1.StageRequest) (*moev1.StageResponse, error) {
+func (p *Pool) Stage(ctx context.Context, addr string, req *mogv1.StageRequest) (*mogv1.StageResponse, error) {
 	cl, err := p.client(addr)
 	if err != nil {
 		return nil, err

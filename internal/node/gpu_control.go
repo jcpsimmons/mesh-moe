@@ -13,14 +13,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/gpu"
-	"github.com/jcpsimmons/mesh-moe/internal/transport"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/gpu"
+	"github.com/jcpsimmons/meshmog/internal/transport"
 )
 
 // GPUControl is the local control API of a GPU-backend node.
 type GPUControl struct {
-	moev1.UnimplementedLocalControlServiceServer
+	mogv1.UnimplementedLocalControlServiceServer
 	D *GPUDaemon
 }
 
@@ -41,7 +41,7 @@ type chatChunk struct {
 	} `json:"timings"`
 }
 
-func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlService_GenerateServer) error {
+func (c *GPUControl) Generate(req *mogv1.GenerateRequest, st mogv1.LocalControlService_GenerateServer) error {
 	d := c.D
 	d.mu.Lock()
 	state, detail, url := d.state, d.detail, d.llamaURL
@@ -54,7 +54,7 @@ func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlS
 		maxTok = 256
 	}
 	body, _ := json.Marshal(map[string]any{
-		"model":    "mesh-moe",
+		"model":    "meshmog",
 		"messages": chatMessages(req),
 		"stream":   true, "max_tokens": maxTok,
 		"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.5,
@@ -87,7 +87,7 @@ func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlS
 	}
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
-	stats := &moev1.GenerateStats{Backend: "llama"}
+	stats := &mogv1.GenerateStats{Backend: "llama"}
 	last := time.Now()
 	for sc.Scan() {
 		line := sc.Bytes()
@@ -116,7 +116,7 @@ func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlS
 				continue
 			}
 			now := time.Now()
-			if err := st.Send(&moev1.GenerateEvent{Text: choice.Delta.Content, StepLatencyUs: uint32(now.Sub(last).Microseconds())}); err != nil {
+			if err := st.Send(&mogv1.GenerateEvent{Text: choice.Delta.Content, StepLatencyUs: uint32(now.Sub(last).Microseconds())}); err != nil {
 				return err
 			}
 			last = now
@@ -132,7 +132,7 @@ func (c *GPUControl) Generate(req *moev1.GenerateRequest, st moev1.LocalControlS
 	stats.TotalUs = uint64(time.Since(t0).Microseconds())
 	stats.RemoteCalls = framesAfter - framesBefore
 	stats.BytesFetched = bytesAfter - bytesBefore
-	return st.Send(&moev1.GenerateEvent{Done: true, Stats: stats})
+	return st.Send(&mogv1.GenerateEvent{Done: true, Stats: stats})
 }
 
 // tunnelTotals sums client-side tunnel frames sent and bytes both ways.
@@ -146,13 +146,13 @@ func (d *GPUDaemon) tunnelTotals() (frames, bytes uint64) {
 	return
 }
 
-func (c *GPUControl) CacheStatus(context.Context, *moev1.CacheStatusRequest) (*moev1.CacheStatusResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "cache status applies to the synthetic backend; the GPU backend keeps weights resident (see `mesh-moe graph`)")
+func (c *GPUControl) CacheStatus(context.Context, *mogv1.CacheStatusRequest) (*mogv1.CacheStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "cache status applies to the synthetic/larping backend; the GPU backend keeps weights resident (see `meshmog aura`)")
 }
 
-func (c *GPUControl) ListPeers(_ context.Context, _ *moev1.ListPeersRequest) (*moev1.ListPeersResponse, error) {
+func (c *GPUControl) ListPeers(_ context.Context, _ *mogv1.ListPeersRequest) (*mogv1.ListPeersResponse, error) {
 	d := c.D
-	r := &moev1.ListPeersResponse{}
+	r := &mogv1.ListPeersResponse{}
 	sts := d.Reg.Statuses()
 	for _, p := range d.Sel.Snapshot() {
 		holds := ""
@@ -166,7 +166,7 @@ func (c *GPUControl) ListPeers(_ context.Context, _ *moev1.ListPeersRequest) (*m
 				}
 			}
 		}
-		r.Peers = append(r.Peers, &moev1.PeerInfo{PeerId: p.ID, Addr: p.Addr, RttMs: p.RTTms, ExpertRanges: holds,
+		r.Peers = append(r.Peers, &mogv1.PeerInfo{PeerId: p.ID, Addr: p.Addr, RttMs: p.RTTms, ExpertRanges: holds,
 			Trust: p.Trust, Blacklisted: p.Blacklisted})
 	}
 	sort.Slice(r.Peers, func(i, j int) bool { return r.Peers[i].Addr < r.Peers[j].Addr })
@@ -179,12 +179,12 @@ func (d *GPUDaemon) currentPlan() *gpu.Plan {
 	return d.plan
 }
 
-func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.TopologyResponse, error) {
+func (c *GPUControl) Topology(context.Context, *mogv1.TopologyRequest) (*mogv1.TopologyResponse, error) {
 	d := c.D
 	self := d.gpuInfo()
 	d.mu.Lock()
 	plan := d.plan
-	r := &moev1.TopologyResponse{
+	r := &mogv1.TopologyResponse{
 		Model: d.F.Name(), Backend: "llama", NLayers: uint32(d.F.Layers()),
 		State: d.state, StateDetail: d.detail, TokensPerSec: d.lastTPS, PromptPerSec: d.lastPP, TokensTotal: d.tokTotal,
 	}
@@ -197,7 +197,7 @@ func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.T
 	case d.g.Serve && d.g.Client:
 		role = "client+gpu-host"
 	}
-	me := &moev1.TopologyNode{PeerId: d.ID.ID, Addr: d.PeerAddr, Name: self.GetHostname(), Self: true, Role: role,
+	me := &mogv1.TopologyNode{PeerId: d.ID.ID, Addr: d.PeerAddr, Name: self.GetHostname(), Self: true, Role: role,
 		Gpu: self.GetName(), Api: self.GetApi(), VramTotal: self.GetVramTotal(), VramUsed: self.GetVramUsed(), Online: true}
 	if plan != nil {
 		r.Placement = plan.Placement
@@ -240,7 +240,7 @@ func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.T
 	for _, a := range addrs {
 		st := sts[a]
 		gi := st.GetGpu()
-		n := &moev1.TopologyNode{PeerId: st.GetPeerId(), Addr: a, Name: gi.GetHostname(), Gpu: gi.GetName(), Api: gi.GetApi(),
+		n := &mogv1.TopologyNode{PeerId: st.GetPeerId(), Addr: a, Name: gi.GetHostname(), Gpu: gi.GetName(), Api: gi.GetApi(),
 			VramTotal: gi.GetVramTotal(), VramUsed: gi.GetVramUsed(), RttMs: rtt[a], Online: time.Since(seen[a]) < 15*time.Second}
 		switch {
 		case gi.GetRpcReady():
@@ -264,8 +264,8 @@ func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.T
 	}
 
 	d.mu.Lock()
-	edge := func(to string, c *transport.TunnelCounters) *moev1.TopologyEdge {
-		e := &moev1.TopologyEdge{From: d.ID.ID, To: to, TxBytes: c.OutBytes.Load(), RxBytes: c.InBytes.Load(),
+	edge := func(to string, c *transport.TunnelCounters) *mogv1.TopologyEdge {
+		e := &mogv1.TopologyEdge{From: d.ID.ID, To: to, TxBytes: c.OutBytes.Load(), RxBytes: c.InBytes.Load(),
 			Frames: c.OutFrames.Load(), Conns: uint32(max(0, c.Conns.Load()))}
 		if rt := d.rates[c]; rt != nil {
 			e.TxBps, e.RxBps = rt.out, rt.in
@@ -287,7 +287,7 @@ func (c *GPUControl) Topology(context.Context, *moev1.TopologyRequest) (*moev1.T
 	return r, nil
 }
 
-func chatMessages(req *moev1.GenerateRequest) []map[string]string {
+func chatMessages(req *mogv1.GenerateRequest) []map[string]string {
 	msgs := make([]map[string]string, 0, len(req.GetHistory())+1)
 	for _, t := range req.GetHistory() {
 		role := t.GetRole()

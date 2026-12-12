@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 func TestF16RoundTripAllValues(t *testing.T) {
@@ -57,7 +57,7 @@ func TestByteSplitLossless(t *testing.T) {
 
 func TestByteSplitLossyKeepsExponent(t *testing.T) {
 	v := activations(1024)
-	p := EncodeTensor(v, []uint32{1024}, moev1.CompressionCodec_COMPRESSION_CODEC_FP8_QUANT)
+	p := EncodeTensor(v, []uint32{1024}, mogv1.CompressionCodec_COMPRESSION_CODEC_FP8_QUANT)
 	got, err := DecodeTensor(p)
 	if err != nil {
 		t.Fatal(err)

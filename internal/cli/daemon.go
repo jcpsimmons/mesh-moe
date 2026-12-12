@@ -9,8 +9,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
-	"github.com/jcpsimmons/mesh-moe/internal/node"
+	"github.com/jcpsimmons/meshmog/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/node"
 )
 
 func newDaemon(g *globals) *cobra.Command {
@@ -18,7 +18,8 @@ func newDaemon(g *globals) *cobra.Command {
 		listen, advertise, control, mode string
 		bootstrap                        []string
 		serve, insecureFlag, tamper      bool
-		localOnly                        bool
+		glowie                           bool
+		localOnly, sigma                 bool
 		maxBW                            float64
 		backend, gguf, llamaBin, role    string
 		placement                        string
@@ -26,8 +27,15 @@ func newDaemon(g *globals) *cobra.Command {
 		allow, llamaArgs                 []string
 	)
 	cmd := &cobra.Command{
-		Use:   "daemon",
-		Short: "Run the p2p node: discovery, gRPC expert server, and local control API",
+		Use:     "maxx",
+		Aliases: []string{"daemon", "serve"},
+		Short:   "VRAM-maxx: run the p2p daemon, discovery, mTLS tunnel, and control API",
+		Long: `maxx (alias: daemon, serve) starts the peer node, mTLS transport, gossip
+discovery, and loopback control API.
+
+Use --backend llama to split a real GGUF across peer GPUs (pure VRAM-maxxing),
+or --backend larping (alias: synthetic) to run the pure-Go reference engine.
+Pass --sigma (alias: --local-only) for a lone-wolf single-machine baseline.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c := g.cfg
 			fl := cmd.Flags()
@@ -72,8 +80,11 @@ func newDaemon(g *globals) *cobra.Command {
 			set("llama-arg", func() { gc.LlamaArgs = llamaArgs })
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
+			if gc.Backend == "larping" {
+				gc.Backend = "synthetic"
+			}
 			if gc.Backend == "llama" {
-				return runGPUDaemon(ctx, c, localOnly)
+				return runGPUDaemon(ctx, c, localOnly || sigma)
 			}
 			d, err := node.StartDaemon(ctx, node.DaemonConfig{
 				Node: node.Options{
@@ -89,7 +100,7 @@ func newDaemon(g *globals) *cobra.Command {
 				},
 				Listen: c.Node.ListenAddr, Advertise: c.Node.AdvertiseAddr, Control: c.Node.ControlAddr,
 				Bootstrap: c.Node.BootstrapPeers, ServeExperts: c.Node.ServeExperts,
-				MaxUploadMbps: c.Node.MaxUploadMbps, Insecure: c.Node.Insecure, Tamper: tamper,
+				MaxUploadMbps: c.Node.MaxUploadMbps, Insecure: c.Node.Insecure, Tamper: tamper || glowie,
 			})
 			if err != nil {
 				return err
@@ -108,16 +119,19 @@ func newDaemon(g *globals) *cobra.Command {
 	f.Float64Var(&maxBW, "max-bandwidth", 250, "upload cap in Mbps for served weights")
 	f.BoolVar(&insecureFlag, "insecure", false, "plaintext gRPC between peers (default: mutual TLS bound to ed25519 peer ids)")
 	f.StringVar(&mode, "mode", "weight_stream", "default execution mode: weight_stream | remote_exec | hybrid")
-	f.BoolVar(&tamper, "tamper", false, "serve corrupted data (verification demo only)")
+	f.BoolVar(&tamper, "tamper", false, "serve corrupted data (glowie verification demo only)")
 	_ = f.MarkHidden("tamper")
-	f.StringVar(&backend, "backend", "synthetic", "synthetic (pure-Go reference engine) | llama (real GGUF model on GPUs via llama.cpp)")
+	f.BoolVar(&glowie, "glowie", false, "glowie mode: serve tampered weights/outputs to test Merkle and TOPLOC bans")
+	_ = f.MarkHidden("glowie")
+	f.StringVar(&backend, "backend", "synthetic", "synthetic|larping (pure-Go reference engine) | llama (real GGUF model on GPUs via llama.cpp)")
 	f.StringVar(&gguf, "gguf", "", "llama backend: GGUF model file (every node needs its own copy)")
-	f.StringVar(&llamaBin, "llama-bin", "", "llama backend: directory with ggml-rpc-server and llama-server (default ~/.mesh-moe/llama.cpp/build/bin)")
+	f.StringVar(&llamaBin, "llama-bin", "", "llama backend: directory with ggml-rpc-server and llama-server (default ~/.meshmog/llama.cpp/build/bin)")
 	f.StringVar(&role, "role", "client", "llama backend: client (run the model here) | host (offer this GPU to peers) | both")
 	f.StringVar(&placement, "placement", "experts", "llama backend: experts (routed experts on peer GPUs, backbone local) | layers (whole blocks on peers)")
 	f.IntVar(&remoteLayers, "remote-layers", 0, "llama backend: layers assigned to each peer GPU (0 = equal share)")
 	f.IntVar(&ctxSize, "ctx-size", 16384, "llama backend: context length")
 	f.BoolVar(&localOnly, "local-only", false, "llama backend: ignore peer GPUs and run the whole model here (baseline)")
+	f.BoolVar(&sigma, "sigma", false, "llama backend: lone-wolf mode, ignore peer GPUs and run everything locally (alias for --local-only)")
 	f.StringArrayVar(&llamaArgs, "llama-arg", nil, "llama backend: extra argument for llama-server (repeatable)")
 	f.StringSliceVar(&allow, "allow-peer", nil, "llama backend host: peer id allowed to use this GPU (repeatable; default any authenticated peer)")
 	return cmd

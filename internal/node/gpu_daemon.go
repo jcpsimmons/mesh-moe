@@ -18,12 +18,12 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/gguf"
-	"github.com/jcpsimmons/mesh-moe/internal/gpu"
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
-	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
-	"github.com/jcpsimmons/mesh-moe/internal/transport"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/gguf"
+	"github.com/jcpsimmons/meshmog/internal/gpu"
+	"github.com/jcpsimmons/meshmog/internal/identity"
+	"github.com/jcpsimmons/meshmog/internal/scheduler"
+	"github.com/jcpsimmons/meshmog/internal/transport"
 )
 
 // GPUConfig configures the real-model backend (llama.cpp on local and peer GPUs).
@@ -170,7 +170,7 @@ func StartGPUDaemon(ctx context.Context, cfg DaemonConfig, g GPUConfig) (*GPUDae
 		opts = append(opts, grpc.Creds(credentials.NewTLS(id.ServerTLS())))
 	}
 	d.peerSrv = grpc.NewServer(opts...)
-	moev1.RegisterSwarmInferenceServiceServer(d.peerSrv, srv)
+	mogv1.RegisterSwarmInferenceServiceServer(d.peerSrv, srv)
 	go func() {
 		if err := d.peerSrv.Serve(peerLis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 			log.Error("peer server", "err", err)
@@ -185,7 +185,7 @@ func StartGPUDaemon(ctx context.Context, cfg DaemonConfig, g GPUConfig) (*GPUDae
 		}
 		d.CtlAddr = ctlLis.Addr().String()
 		d.ctlSrv = grpc.NewServer()
-		moev1.RegisterLocalControlServiceServer(d.ctlSrv, &GPUControl{D: d})
+		mogv1.RegisterLocalControlServiceServer(d.ctlSrv, &GPUControl{D: d})
 		go func() {
 			if err := d.ctlSrv.Serve(ctlLis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 				log.Error("control server", "err", err)
@@ -217,12 +217,12 @@ func StartGPUDaemon(ctx context.Context, cfg DaemonConfig, g GPUConfig) (*GPUDae
 	if len(allow) == 0 && g.Serve {
 		log.Warn("gpu.allow_peers is empty: any peer that can reach this port may use the GPU")
 	}
-	log.Info("mesh-moe daemon up (gpu backend)", "peer_id", id.ID, "peer_addr", adv, "control", d.CtlAddr,
+	log.Info("meshmog daemon up (gpu backend)", "peer_id", id.ID, "peer_addr", adv, "control", d.CtlAddr,
 		"model", f.Name(), "fingerprint", f.Fingerprint, "layers", f.Layers(), "serve", g.Serve, "client", g.Client)
 	return d, nil
 }
 
-func (d *GPUDaemon) gpuInfo() *moev1.GpuInfo {
+func (d *GPUDaemon) gpuInfo() *mogv1.GpuInfo {
 	gi := gpu.Detect()
 	gi.RpcReady = d.rpcAddr.Load().(string) != ""
 	gi.ModelName = d.F.Name()
@@ -241,7 +241,7 @@ func (d *GPUDaemon) inCounters(pid string) *transport.TunnelCounters {
 	return c
 }
 
-func (d *GPUDaemon) stage(ctx context.Context, req *moev1.StageRequest) *moev1.StageResponse {
+func (d *GPUDaemon) stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.StageResponse {
 	d.setState("staging", fmt.Sprintf("caching %d tensors for a peer from the local model file", len(req.GetTensorNames())))
 	r := d.stager.Stage(ctx, req)
 	if !d.g.Client {
@@ -339,7 +339,7 @@ func (d *GPUDaemon) orchestrate(ctx context.Context) {
 			d.setState("staging", fmt.Sprintf("%s is caching %s of tensors from its own model copy", r.Name, human(r.Bytes)))
 			sctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 			defer cancel()
-			resp, err := d.Pool.Stage(sctx, r.Addr, &moev1.StageRequest{ModelFingerprint: d.F.Fingerprint, TensorNames: r.Tensors})
+			resp, err := d.Pool.Stage(sctx, r.Addr, &mogv1.StageRequest{ModelFingerprint: d.F.Fingerprint, TensorNames: r.Tensors})
 			switch {
 			case err != nil:
 				d.log.Warn("peer staging failed; tensors will stream over the tunnel instead", "peer", r.Name, "err", err)
@@ -362,7 +362,7 @@ func (d *GPUDaemon) orchestrate(ctx context.Context) {
 	}
 	args := []string{"-m", d.g.ModelPath, "--host", "127.0.0.1", "--port", strconv.Itoa(port),
 		"-c", strconv.Itoa(d.g.CtxSize), "-np", "1", "-fa", "on", "--jinja", "--reasoning", "off",
-		"--no-webui", "--alias", "mesh-moe", "--no-mmproj"}
+		"--no-webui", "--alias", "meshmog", "--no-mmproj"}
 	args = append(args, plan.Args()...)
 	if len(remotes) > 0 {
 		// Over a network these llama.cpp defaults cost more than they save:

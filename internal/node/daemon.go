@@ -12,15 +12,15 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/cache"
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
-	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
-	"github.com/jcpsimmons/mesh-moe/internal/transport"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/cache"
+	"github.com/jcpsimmons/meshmog/internal/identity"
+	"github.com/jcpsimmons/meshmog/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/scheduler"
+	"github.com/jcpsimmons/meshmog/internal/transport"
 )
 
-// DaemonConfig is everything `mesh-moe daemon` needs.
+// DaemonConfig is everything `meshmog maxx` needs.
 type DaemonConfig struct {
 	Node          Options
 	Listen        string
@@ -76,7 +76,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	m, err := model.LoadManifest(cfg.Node.Dir)
 	if err != nil {
 		peerLis.Close()
-		return nil, fmt.Errorf("load manifest (run `mesh-moe init` first): %w", err)
+		return nil, fmt.Errorf("load manifest (run `meshmog redpill` first): %w", err)
 	}
 	reg := transport.NewRegistry(adv, m.ModelID, cfg.Bootstrap, pool, sel)
 	reg.Log = log
@@ -106,7 +106,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		opts = append(opts, grpc.Creds(credentials.NewTLS(id.ServerTLS())))
 	}
 	peerSrv := grpc.NewServer(opts...)
-	moev1.RegisterSwarmInferenceServiceServer(peerSrv, srv)
+	mogv1.RegisterSwarmInferenceServiceServer(peerSrv, srv)
 
 	d := &Daemon{Node: n, Server: srv, PeerAddr: adv, ID: id, peerSrv: peerSrv, done: make(chan struct{})}
 	ctx, d.cancel = context.WithCancel(ctx)
@@ -119,7 +119,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		}
 		d.CtlAddr = ctlLis.Addr().String()
 		d.ctlSrv = grpc.NewServer()
-		moev1.RegisterLocalControlServiceServer(d.ctlSrv, &ControlServer{N: n})
+		mogv1.RegisterLocalControlServiceServer(d.ctlSrv, &ControlServer{N: n})
 		go func() {
 			if err := d.ctlSrv.Serve(ctlLis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 				log.Error("control server", "err", err)
@@ -139,7 +139,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		defer close(d.done)
 		reg.Run(ctx, every)
 	}()
-	log.Info("mesh-moe daemon up", "peer_id", id.ID, "peer_addr", adv, "control", d.CtlAddr,
+	log.Info("meshmog daemon up", "peer_id", id.ID, "peer_addr", adv, "control", d.CtlAddr,
 		"model", n.M.ModelID, "serving_experts", len(srv.Hosted), "local_experts", len(n.Local),
 		"mode", cfg.Node.Mode, "tls", !cfg.Insecure)
 	return d, nil

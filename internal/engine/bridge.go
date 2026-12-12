@@ -1,6 +1,6 @@
 package engine
 
-// Backend is the seam between mesh-moe's scheduling/transport layers and the
+// Backend is the seam between meshmog's scheduling/transport layers and the
 // tensor runtime. The reference implementation is pure Go (this package). A
 // production backend binds llama.cpp or MLX over CGo and implements the same
 // three operations against GGUF tensors:

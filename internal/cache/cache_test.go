@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 func w() *engine.ExpertWeights { return &engine.ExpertWeights{Raw: 100} }

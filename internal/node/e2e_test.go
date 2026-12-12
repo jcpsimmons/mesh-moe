@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 const seed = 1234
@@ -33,7 +33,7 @@ func start(t *testing.T, dir, mode string, serve bool, boot []string, mut func(*
 	t.Helper()
 	cfg := DaemonConfig{
 		Node: Options{Dir: dir, Mode: mode, HotBytes: 4 << 20, WarmBytes: 8 << 20, PrefetchDepth: 2,
-			Codec: moev1.CompressionCodec_COMPRESSION_CODEC_BYTE_SPLIT_ZSTD, Hedge: true, Log: quiet},
+			Codec: mogv1.CompressionCodec_COMPRESSION_CODEC_BYTE_SPLIT_ZSTD, Hedge: true, Log: quiet},
 		Listen: "127.0.0.1:0", Bootstrap: boot, ServeExperts: serve, RefreshEvery: time.Hour,
 	}
 	if mut != nil {
@@ -51,7 +51,7 @@ func gen(t *testing.T, n *Node, mode string) *Result {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	r, err := n.Generate(ctx, GenOptions{Prompt: "mesh-moe parity", Mode: mode, MaxTokens: 12, PrefetchDepth: -1, KeepLogits: true}, nil)
+	r, err := n.Generate(ctx, GenOptions{Prompt: "meshmog parity", Mode: mode, MaxTokens: 12, PrefetchDepth: -1, KeepLogits: true}, nil)
 	if err != nil {
 		t.Fatalf("%s: %v", mode, err)
 	}

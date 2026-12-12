@@ -6,8 +6,8 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 // Group deduplicates concurrent loads of the same expert so that many tokens

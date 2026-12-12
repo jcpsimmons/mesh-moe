@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.2
-// source: mesh_moe/v1/inference.proto
+// source: meshmog/v1/inference.proto
 
-package moev1
+package meshmogv1
 
 import (
 	context "context"
@@ -19,12 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SwarmInferenceService_ExecuteExperts_FullMethodName     = "/mesh_moe.v1.SwarmInferenceService/ExecuteExperts"
-	SwarmInferenceService_FetchExpertWeights_FullMethodName = "/mesh_moe.v1.SwarmInferenceService/FetchExpertWeights"
-	SwarmInferenceService_HintPrefetch_FullMethodName       = "/mesh_moe.v1.SwarmInferenceService/HintPrefetch"
-	SwarmInferenceService_NodeStatus_FullMethodName         = "/mesh_moe.v1.SwarmInferenceService/NodeStatus"
-	SwarmInferenceService_Tunnel_FullMethodName             = "/mesh_moe.v1.SwarmInferenceService/Tunnel"
-	SwarmInferenceService_StageTensors_FullMethodName       = "/mesh_moe.v1.SwarmInferenceService/StageTensors"
+	SwarmInferenceService_ExecuteExperts_FullMethodName     = "/meshmog.v1.SwarmInferenceService/ExecuteExperts"
+	SwarmInferenceService_FetchExpertWeights_FullMethodName = "/meshmog.v1.SwarmInferenceService/FetchExpertWeights"
+	SwarmInferenceService_HintPrefetch_FullMethodName       = "/meshmog.v1.SwarmInferenceService/HintPrefetch"
+	SwarmInferenceService_NodeStatus_FullMethodName         = "/meshmog.v1.SwarmInferenceService/NodeStatus"
+	SwarmInferenceService_Tunnel_FullMethodName             = "/meshmog.v1.SwarmInferenceService/Tunnel"
+	SwarmInferenceService_StageTensors_FullMethodName       = "/meshmog.v1.SwarmInferenceService/StageTensors"
 )
 
 // SwarmInferenceServiceClient is the client API for SwarmInferenceService service.
@@ -280,7 +280,7 @@ func _SwarmInferenceService_StageTensors_Handler(srv interface{}, ctx context.Co
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var SwarmInferenceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "mesh_moe.v1.SwarmInferenceService",
+	ServiceName: "meshmog.v1.SwarmInferenceService",
 	HandlerType: (*SwarmInferenceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -315,5 +315,5 @@ var SwarmInferenceService_ServiceDesc = grpc.ServiceDesc{
 			ClientStreams: true,
 		},
 	},
-	Metadata: "mesh_moe/v1/inference.proto",
+	Metadata: "meshmog/v1/inference.proto",
 }

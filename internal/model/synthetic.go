@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/codec"
 )
 
 // Preset is a model shape. Synthetic models are deterministic in (preset, seed):
@@ -27,7 +27,7 @@ type Preset struct {
 	Vocab      int
 }
 
-// Presets available to `mesh-moe init --model`.
+// Presets available to `meshmog redpill --model`.
 var Presets = map[string]Preset{
 	"synthetic-tiny":  {ID: "synthetic-tiny", NumLayers: 4, NumExperts: 16, TopK: 2, Hidden: 64, FFN: 128, Heads: 4, Vocab: 259},
 	"synthetic-small": {ID: "synthetic-small", NumLayers: 8, NumExperts: 32, TopK: 4, Hidden: 128, FFN: 256, Heads: 4, Vocab: 259},
@@ -108,7 +108,7 @@ func GenerateSynthetic(dir string, p Preset, seed uint64, keep ExpertFilter) (*M
 		return nil, err
 	}
 	m := &Manifest{
-		ModelID: p.ID, Arch: "mesh-moe-ref", QuantFormat: "F16",
+		ModelID: p.ID, Arch: "meshmog-ref", QuantFormat: "F16",
 		NumLayers: p.NumLayers, NumExperts: p.NumExperts, TopK: p.TopK,
 		Hidden: p.Hidden, FFN: p.FFN, Heads: p.Heads, Vocab: p.Vocab, Seed: seed,
 	}

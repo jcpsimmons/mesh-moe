@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jcpsimmons/mesh-moe/internal/gguf"
+	"github.com/jcpsimmons/meshmog/internal/gguf"
 )
 
 // Remote is one peer GPU in the plan.
 type Remote struct {
-	Addr     string // peer mesh-moe address
+	Addr     string // peer meshmog address
 	Name     string // hostname
 	PeerID   string
 	GPU      string

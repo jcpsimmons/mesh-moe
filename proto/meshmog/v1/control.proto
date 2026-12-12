@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package mesh_moe.v1;
+package meshmog.v1;
 
-option go_package = "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1";
+option go_package = "github.com/jcpsimmons/meshmog/gen/meshmog/v1;meshmogv1";
 
 // LocalControlService is served by the daemon on a loopback address so the
 // CLI (run, cache status, peers list, bench) can drive it. Not exposed to peers.

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/gguf"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/gguf"
 )
 
 // toy GGUF: 4 layers, each with an attention tensor and a big expert tensor.
@@ -147,7 +147,7 @@ func TestStagerMatchesRPCHash(t *testing.T) {
 		t.Fatal(err)
 	}
 	names := []string{"blk.0.ffn_up_exps.weight", "blk.0.attn_q.weight"}
-	resp := s.Stage(context.Background(), &moev1.StageRequest{ModelFingerprint: f.Fingerprint, TensorNames: names})
+	resp := s.Stage(context.Background(), &mogv1.StageRequest{ModelFingerprint: f.Fingerprint, TensorNames: names})
 	if resp.GetError() != "" || resp.GetStaged() != 1 {
 		t.Fatalf("stage: %+v", resp)
 	}
@@ -165,11 +165,11 @@ func TestStagerMatchesRPCHash(t *testing.T) {
 	if err != nil || uint64(len(cached)) != tn.Size {
 		t.Fatalf("cache file missing or wrong size: %v", err)
 	}
-	again := s.Stage(context.Background(), &moev1.StageRequest{TensorNames: names})
+	again := s.Stage(context.Background(), &mogv1.StageRequest{TensorNames: names})
 	if again.GetAlready() != 1 || again.GetStaged() != 0 {
 		t.Fatalf("restage: %+v", again)
 	}
-	bad := s.Stage(context.Background(), &moev1.StageRequest{ModelFingerprint: "nope", TensorNames: names})
+	bad := s.Stage(context.Background(), &mogv1.StageRequest{ModelFingerprint: "nope", TensorNames: names})
 	if bad.GetError() == "" {
 		t.Fatal("fingerprint mismatch accepted")
 	}

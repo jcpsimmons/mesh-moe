@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/identity"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/identity"
+	"github.com/jcpsimmons/meshmog/internal/model"
 )
 
 // ErrIntegrity marks a peer that served bytes failing verification.
@@ -58,22 +58,22 @@ func (p *Pool) conn(addr string) (*grpc.ClientConn, error) {
 	return c, nil
 }
 
-func (p *Pool) client(addr string) (moev1.SwarmInferenceServiceClient, error) {
+func (p *Pool) client(addr string) (mogv1.SwarmInferenceServiceClient, error) {
 	c, err := p.conn(addr)
 	if err != nil {
 		return nil, err
 	}
-	return moev1.NewSwarmInferenceServiceClient(c), nil
+	return mogv1.NewSwarmInferenceServiceClient(c), nil
 }
 
 // Status probes a peer and returns its advertisement plus round-trip time.
-func (p *Pool) Status(ctx context.Context, addr, self string) (*moev1.StatusResponse, time.Duration, error) {
+func (p *Pool) Status(ctx context.Context, addr, self string) (*mogv1.StatusResponse, time.Duration, error) {
 	cl, err := p.client(addr)
 	if err != nil {
 		return nil, 0, err
 	}
 	t0 := time.Now()
-	r, err := cl.NodeStatus(ctx, &moev1.StatusRequest{CallerAddr: self})
+	r, err := cl.NodeStatus(ctx, &mogv1.StatusRequest{CallerAddr: self})
 	return r, time.Since(t0), err
 }
 
@@ -85,9 +85,9 @@ func (p *Pool) FetchExpert(ctx context.Context, addr string, m *model.Manifest, 
 	if err != nil {
 		return nil, err
 	}
-	st, err := cl.FetchExpertWeights(ctx, &moev1.WeightFetchRequest{
+	st, err := cl.FetchExpertWeights(ctx, &mogv1.WeightFetchRequest{
 		ModelId:  m.ModelID,
-		Experts:  []*moev1.ExpertCoordinate{{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: m.QuantFormat}},
+		Experts:  []*mogv1.ExpertCoordinate{{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: m.QuantFormat}},
 		Priority: priority,
 	})
 	if err != nil {
@@ -133,23 +133,23 @@ func (p *Pool) Hint(ctx context.Context, addr, session string, layer uint32, key
 	if err != nil {
 		return
 	}
-	h := &moev1.PrefetchHint{SessionId: session, CurrentLayer: layer}
+	h := &mogv1.PrefetchHint{SessionId: session, CurrentLayer: layer}
 	for _, k := range keys {
-		h.PredictedExperts = append(h.PredictedExperts, &moev1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert})
+		h.PredictedExperts = append(h.PredictedExperts, &mogv1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert})
 	}
 	_, _ = cl.HintPrefetch(ctx, h)
 }
 
 type execStream struct {
 	mu     sync.Mutex
-	st     moev1.SwarmInferenceService_ExecuteExpertsClient
+	st     mogv1.SwarmInferenceService_ExecuteExpertsClient
 	cancel context.CancelFunc
 }
 
 // Exec sends one request on the peer's persistent bidi stream and waits for
 // its response. Requests on one stream are serialised; the stream is rebuilt
 // after any transport error.
-func (p *Pool) Exec(ctx context.Context, addr string, req *moev1.ExpertExecRequest) (*moev1.ExpertExecResponse, error) {
+func (p *Pool) Exec(ctx context.Context, addr string, req *mogv1.ExpertExecRequest) (*mogv1.ExpertExecResponse, error) {
 	p.mu.Lock()
 	es, ok := p.execs[addr]
 	if !ok {
@@ -176,7 +176,7 @@ func (p *Pool) Exec(ctx context.Context, addr string, req *moev1.ExpertExecReque
 	reset := func() { es.cancel(); es.st = nil }
 
 	type result struct {
-		r   *moev1.ExpertExecResponse
+		r   *mogv1.ExpertExecResponse
 		err error
 	}
 	done := make(chan result, 1)

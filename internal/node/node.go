@@ -1,5 +1,5 @@
 // Package node wires the backbone, cache, scheduler and transport into the
-// inference runtime behind `mesh-moe daemon`.
+// inference runtime behind `meshmog maxx`.
 package node
 
 import (
@@ -13,14 +13,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/cache"
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
-	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
-	"github.com/jcpsimmons/mesh-moe/internal/transport"
-	"github.com/jcpsimmons/mesh-moe/internal/verify"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/cache"
+	"github.com/jcpsimmons/meshmog/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/scheduler"
+	"github.com/jcpsimmons/meshmog/internal/transport"
+	"github.com/jcpsimmons/meshmog/internal/verify"
 )
 
 // Options configure a Node.
@@ -31,7 +31,7 @@ type Options struct {
 	WarmBytes       uint64
 	PrefetchDepth   int
 	PrefetchWorkers int
-	Codec           moev1.CompressionCodec
+	Codec           mogv1.CompressionCodec
 	AuditRate       float64 // fraction of remote-exec responses re-checked locally
 	Hedge           bool
 	RemoteRTTms     float64 // hybrid: peers at or under this RTT get remote exec
@@ -60,7 +60,7 @@ type Node struct {
 func Open(opt Options, pool *transport.Pool, reg *transport.Registry, sel *scheduler.Selector) (*Node, error) {
 	m, err := model.LoadManifest(opt.Dir)
 	if err != nil {
-		return nil, fmt.Errorf("load manifest (run `mesh-moe init` first): %w", err)
+		return nil, fmt.Errorf("load manifest (run `meshmog redpill` first): %w", err)
 	}
 	b, err := engine.LoadBackbone(opt.Dir, m)
 	if err != nil {
@@ -387,7 +387,7 @@ func (p *remoteProvider) Mix(ctx context.Context, layer int, ids []uint32, wts [
 
 func (p *remoteProvider) exec(ctx context.Context, layer int, ids []uint32, wts []float32, x []float32, g group) ([]float32, error) {
 	n := p.n
-	req := &moev1.ExpertExecRequest{
+	req := &mogv1.ExpertExecRequest{
 		SessionId: p.session, StepId: p.step.Add(1),
 		HiddenState:            codec.EncodeTensor(x, []uint32{uint32(len(x))}, n.Opt.Codec),
 		RequestActivationProof: true,
@@ -396,7 +396,7 @@ func (p *remoteProvider) exec(ctx context.Context, layer int, ids []uint32, wts 
 	sw := make([]float32, len(g.idx))
 	for j, i := range g.idx {
 		sub[j], sw[j] = ids[i], wts[i]
-		req.Targets = append(req.Targets, &moev1.ExpertCoordinate{LayerId: uint32(layer), ExpertId: ids[i], QuantFormat: n.M.QuantFormat})
+		req.Targets = append(req.Targets, &mogv1.ExpertCoordinate{LayerId: uint32(layer), ExpertId: ids[i], QuantFormat: n.M.QuantFormat})
 		req.RouterWeights = append(req.RouterWeights, wts[i])
 	}
 	p.st.RemoteCalls.Add(1)

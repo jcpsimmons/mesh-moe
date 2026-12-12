@@ -1,4 +1,4 @@
-// Package cli implements the mesh-moe command tree.
+// Package cli implements the meshmog command tree.
 package cli
 
 import (
@@ -14,7 +14,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 type globals struct {
@@ -29,12 +29,14 @@ type globals struct {
 func NewRoot() *cobra.Command {
 	g := &globals{out: os.Stdout}
 	root := &cobra.Command{
-		Use:   "mesh-moe",
-		Short: "Decentralized hybrid-MoE inference: local dense backbone, swarm-hosted experts",
-		Long: `mesh-moe keeps a Mixture-of-Experts model's dense backbone (embeddings,
-attention, routers, shared experts) on the local machine and pulls sparse
-experts from a peer swarm: either streaming expert weights into a local
-two-tier cache (WAN) or shipping hidden states to peers that host them (LAN).`,
+		Use:   "meshmog",
+		Short: "VRAM-maxxing hybrid-MoE inference: dense backbone local, sparse experts across a peer swarm",
+		Long: `meshmog keeps a Mixture-of-Experts model's dense backbone (embeddings,
+attention, routers, shared experts) on your local box and pools sparse experts
+or whole layers across a peer swarm over mutual TLS.
+
+Stop renting cloud APIs like an NPC. Run real GGUFs across your own GPUs
+(--backend llama) or larp a full peer swarm on CPU (--backend larping / synthetic).`,
 		SilenceUsage: true,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			lvl := slog.LevelInfo
@@ -50,16 +52,21 @@ two-tier cache (WAN) or shipping hidden states to peers that host them (LAN).`,
 			return nil
 		},
 	}
-	root.PersistentFlags().StringVar(&g.configPath, "config", "~/.mesh-moe/config.yaml", "config file")
+	root.PersistentFlags().StringVar(&g.configPath, "config", "~/.meshmog/config.yaml", "config file")
 	root.PersistentFlags().BoolVar(&g.jsonOut, "json", false, "machine-readable JSON output")
 	root.PersistentFlags().BoolVarP(&g.verbose, "verbose", "v", false, "debug logging")
 
-	cacheCmd := &cobra.Command{Use: "cache", Short: "Inspect the expert cache"}
-	cacheCmd.AddCommand(newCacheStatus(g))
-	peersCmd := &cobra.Command{Use: "peers", Short: "Inspect swarm peers"}
-	peersCmd.AddCommand(newPeersList(g))
-
-	root.AddCommand(newInit(g), newDaemon(g), newRun(g), cacheCmd, peersCmd, newBench(g), newID(g), newGraph(g), newChat(g))
+	root.AddCommand(
+		newInit(g),
+		newDaemon(g),
+		newRun(g),
+		newCacheCmd(g),
+		newFrameCmd(g),
+		newBench(g),
+		newID(g),
+		newGraph(g),
+		newChat(g),
+	)
 	return root
 }
 
@@ -69,20 +76,20 @@ func (g *globals) printJSON(v any) error {
 	return enc.Encode(v)
 }
 
-func (g *globals) control() (moev1.LocalControlServiceClient, func(), error) {
+func (g *globals) control() (mogv1.LocalControlServiceClient, func(), error) {
 	addr := g.cfg.Node.ControlAddr
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, nil, err
 	}
-	return moev1.NewLocalControlServiceClient(conn), func() { conn.Close() }, nil
+	return mogv1.NewLocalControlServiceClient(conn), func() { conn.Close() }, nil
 }
 
 func daemonHint(err error, addr string) error {
 	if status.Code(err) != codes.Unavailable {
 		return err
 	}
-	return fmt.Errorf("%w\n(is the daemon running? start it with `mesh-moe daemon`; control addr %s)", err, addr)
+	return fmt.Errorf("%w\n(daemon cooked or not running; start it with `meshmog maxx` or `meshmog daemon`; control addr %s)", err, addr)
 }
 
 func human(b uint64) string {

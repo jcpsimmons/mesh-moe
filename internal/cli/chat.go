@@ -14,20 +14,20 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 func newChat(g *globals) *cobra.Command {
 	var maxTokens, keep int
 	cmd := &cobra.Command{
 		Use:   "chat",
-		Short: "Chat with the model, with the live swarm graph above the conversation",
-		Long: `chat is one screen: the live node graph on top (peers, GPUs, placement,
-animated traffic) and a multi-turn conversation below it, with the prompt at
-the bottom. Each reply shows its decode speed and how much of it crossed the
-network.
+		Short: "Multi-turn chat under the live aura graph",
+		Long: `chat puts the whole flex on one screen: the live aura graph on top (peers,
+GPUs, layer placement, animated traffic) and a multi-turn conversation below
+it, with your prompt at the bottom. Each reply reports decode tok/s and how
+much crossed the mTLS tunnel.
 
-enter sends · pgup/pgdn scroll · ctrl+l clears the conversation · esc / ctrl+c quit`,
+enter sends · pgup/pgdn scroll · ctrl+l clears · esc / ctrl+c quit`,
 		RunE: func(*cobra.Command, []string) error {
 			cl, closeFn, err := g.control()
 			if err != nil {
@@ -62,13 +62,13 @@ type chatTurn struct {
 
 type (
 	genTok    string
-	genEnd    struct{ s *moev1.GenerateStats }
+	genEnd    struct{ s *mogv1.GenerateStats }
 	genErr    struct{ err error }
 	genClosed struct{}
 )
 
 type chatModel struct {
-	cl        moev1.LocalControlServiceClient
+	cl        mogv1.LocalControlServiceClient
 	g         *graphModel
 	in        textinput.Model
 	vp        viewport.Model
@@ -96,7 +96,7 @@ func listen(ch chan tea.Msg) tea.Cmd {
 }
 
 func (m *chatModel) send(prompt string) tea.Cmd {
-	var hist []*moev1.ChatTurn
+	var hist []*mogv1.ChatTurn
 	done := m.turns
 	if len(done) > m.keep {
 		done = done[len(done)-m.keep:]
@@ -109,7 +109,7 @@ func (m *chatModel) send(prompt string) tea.Cmd {
 		if t.user {
 			role = "user"
 		}
-		hist = append(hist, &moev1.ChatTurn{Role: role, Content: t.text})
+		hist = append(hist, &mogv1.ChatTurn{Role: role, Content: t.text})
 	}
 	m.turns = append(m.turns, chatTurn{user: true, text: prompt}, chatTurn{})
 	m.busy = true
@@ -119,7 +119,7 @@ func (m *chatModel) send(prompt string) tea.Cmd {
 	m.ch = ch
 	go func() {
 		defer close(ch)
-		st, err := m.cl.Generate(ctx, &moev1.GenerateRequest{Prompt: prompt, MaxTokens: uint32(m.maxTokens), History: hist})
+		st, err := m.cl.Generate(ctx, &mogv1.GenerateRequest{Prompt: prompt, MaxTokens: uint32(m.maxTokens), History: hist})
 		if err != nil {
 			ch <- genErr{err}
 			return
@@ -262,7 +262,7 @@ func (m *chatModel) refresh() {
 	wrap := lipgloss.NewStyle().Width(max(20, m.w-4)).PaddingLeft(2)
 	var b strings.Builder
 	if len(m.turns) == 0 {
-		b.WriteString(dimStyle.Render("  Each reply runs across every GPU in the graph above. Watch the link light up while it streams.") + "\n")
+		b.WriteString(dimStyle.Render("  Each reply runs across every GPU in the aura graph above. Watch the link light up while it streams.") + "\n")
 	}
 	for i, t := range m.turns {
 		if t.user {
@@ -272,7 +272,7 @@ func (m *chatModel) refresh() {
 		b.WriteString(modelStyle.Render(" swarm") + "\n")
 		switch {
 		case t.text == "" && t.err == "" && m.busy && i == len(m.turns)-1:
-			b.WriteString(dimStyle.Render("  thinking across the mesh…") + "\n")
+			b.WriteString(dimStyle.Render("  high-IQ routing across the mesh…") + "\n")
 		case t.text != "":
 			b.WriteString(wrap.Render(mdLite(t.text)) + "\n")
 		}
@@ -300,7 +300,7 @@ func (m *chatModel) View() string {
 		if n := len(m.queued); n > 0 {
 			q = fmt.Sprintf(" · %d queued", n)
 		}
-		help = modelStyle.Render("● generating across the mesh") + dimStyle.Render(q+" · esc quit")
+		help = modelStyle.Render("● maxxing across the mesh") + dimStyle.Render(q+" · esc quit")
 	} else {
 		help = dimStyle.Render(help)
 	}

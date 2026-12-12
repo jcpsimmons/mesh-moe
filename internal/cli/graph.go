@@ -11,19 +11,20 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 func newGraph(g *globals) *cobra.Command {
 	var once bool
 	var width, height int
 	cmd := &cobra.Command{
-		Use:   "graph",
-		Short: "Live node graph of the swarm: peers, GPUs, layer placement and traffic",
-		Long: `graph draws the swarm as a live network diagram: every node with its GPU,
-what it holds, VRAM in use, and the links between nodes with animated traffic
-(rates, round-trip times, RPC frames). Below it: which node hosts each
-layer's experts, and a traffic sparkline. q or ctrl-c quits.
+		Use:     "aura",
+		Aliases: []string{"graph"},
+		Short:   "Live swarm aura graph: peers, GPUs, layer placement, and animated traffic",
+		Long: `aura (alias: graph) draws the swarm as a live terminal diagram for pure aura
+farming: every node with its GPU, what it holds, VRAM bar, animated tunnel
+packets (rates, RTT, RPC frames), per-layer ownership, and a traffic sparkline.
+q or ctrl-c quits.
 
 --once prints a single frame and exits (for logs and non-interactive shells).`,
 		RunE: func(*cobra.Command, []string) error {
@@ -35,7 +36,7 @@ layer's experts, and a traffic sparkline. q or ctrl-c quits.
 			if once {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
-				t, err := cl.Topology(ctx, &moev1.TopologyRequest{})
+				t, err := cl.Topology(ctx, &mogv1.TopologyRequest{})
 				if err != nil {
 					return daemonHint(err, g.cfg.Node.ControlAddr)
 				}
@@ -61,15 +62,15 @@ layer's experts, and a traffic sparkline. q or ctrl-c quits.
 }
 
 type topoMsg struct {
-	t   *moev1.TopologyResponse
+	t   *mogv1.TopologyResponse
 	err error
 }
 type frameMsg time.Time
 
 type graphModel struct {
-	cl    moev1.LocalControlServiceClient
+	cl    mogv1.LocalControlServiceClient
 	addr  string
-	topo  *moev1.TopologyResponse
+	topo  *mogv1.TopologyResponse
 	err   error
 	w, h  int
 	phase float64
@@ -89,7 +90,7 @@ func (m *graphModel) fetch() tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		t, err := m.cl.Topology(ctx, &moev1.TopologyRequest{})
+		t, err := m.cl.Topology(ctx, &mogv1.TopologyRequest{})
 		return topoMsg{t, err}
 	}
 }
@@ -125,7 +126,7 @@ func (m *graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *graphModel) View() string {
 	if m.err != nil && m.topo == nil {
-		return fmt.Sprintf("\n  %v\n  (is the daemon running? control addr %s)\n\n  q to quit\n", m.err, m.addr)
+		return fmt.Sprintf("\n  %v\n  (daemon cooked or not running; start it with `meshmog maxx`; control addr %s)\n\n  q to quit\n", m.err, m.addr)
 	}
 	if m.topo == nil {
 		return "\n  connecting…"
@@ -277,8 +278,8 @@ func (m *graphModel) render() string {
 	}
 	w = max(w, 72)
 	nodes := t.GetNodes()
-	var self *moev1.TopologyNode
-	var peers []*moev1.TopologyNode
+	var self *mogv1.TopologyNode
+	var peers []*mogv1.TopologyNode
 	for _, n := range nodes {
 		if n.GetSelf() {
 			self = n
@@ -290,7 +291,7 @@ func (m *graphModel) render() string {
 	for i, n := range nodes {
 		color[n.GetPeerId()] = palette[i%len(palette)]
 	}
-	edges := map[string]*moev1.TopologyEdge{}
+	edges := map[string]*mogv1.TopologyEdge{}
 	for _, e := range t.GetEdges() {
 		edges[e.GetTo()] = e
 	}
@@ -312,14 +313,14 @@ func (m *graphModel) render() string {
 	if stColor == "" {
 		stColor = "#FFD75F"
 	}
-	c.text(1, 0, "mesh-moe", "#FFFFFF", true, false)
-	c.text(10, 0, fit(fmt.Sprintf("· %s · %s backend · placement %s", t.GetModel(), t.GetBackend(), orDash(t.GetPlacement())), w-30), "", false, true)
+	c.text(1, 0, "meshmog", "#FFFFFF", true, false)
+	c.text(9, 0, fit(fmt.Sprintf("· %s · %s backend · placement %s", t.GetModel(), t.GetBackend(), orDash(t.GetPlacement())), w-29), "", false, true)
 	c.text(w-len(st)-3, 0, "● "+st, stColor, true, false)
 	if d := strings.SplitN(t.GetStateDetail(), "\n", 2)[0]; d != "" {
 		c.text(3, 1, fit(d, w-4), stColor, false, true)
 	}
 
-	nodeBox := func(n *moev1.TopologyNode, x, y int) {
+	nodeBox := func(n *mogv1.TopologyNode, x, y int) {
 		col := color[n.GetPeerId()]
 		if !n.GetOnline() {
 			col = "#666666"
@@ -500,7 +501,7 @@ func (m *graphModel) render() string {
 		c.text(1, y, fmt.Sprintf("last generation  %.1f tok/s · prompt %.0f tok/s · %d tokens total",
 			t.GetTokensPerSec(), t.GetPromptPerSec(), t.GetTokensTotal()), "#FFFFFF", false, false)
 	} else {
-		hint := "— (run `mesh-moe run -p ...` in another pane, or use `mesh-moe chat`)"
+		hint := "— (run `meshmog mog -p ...` in another pane, or use `meshmog chat`)"
 		if m.embedded {
 			hint = "— (type a prompt below)"
 		}

@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"math"
 
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/codec"
 )
 
 func sha256hex(b []byte) string {

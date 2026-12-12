@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.2
-// source: mesh_moe/v1/inference.proto
+// source: meshmog/v1/inference.proto
 
-package moev1
+package meshmogv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -57,11 +57,11 @@ func (x CompressionCodec) String() string {
 }
 
 func (CompressionCodec) Descriptor() protoreflect.EnumDescriptor {
-	return file_mesh_moe_v1_inference_proto_enumTypes[0].Descriptor()
+	return file_meshmog_v1_inference_proto_enumTypes[0].Descriptor()
 }
 
 func (CompressionCodec) Type() protoreflect.EnumType {
-	return &file_mesh_moe_v1_inference_proto_enumTypes[0]
+	return &file_meshmog_v1_inference_proto_enumTypes[0]
 }
 
 func (x CompressionCodec) Number() protoreflect.EnumNumber {
@@ -70,7 +70,7 @@ func (x CompressionCodec) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompressionCodec.Descriptor instead.
 func (CompressionCodec) EnumDescriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{0}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{0}
 }
 
 type TunnelFrame struct {
@@ -82,7 +82,7 @@ type TunnelFrame struct {
 
 func (x *TunnelFrame) Reset() {
 	*x = TunnelFrame{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[0]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -94,7 +94,7 @@ func (x *TunnelFrame) String() string {
 func (*TunnelFrame) ProtoMessage() {}
 
 func (x *TunnelFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[0]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -107,7 +107,7 @@ func (x *TunnelFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TunnelFrame.ProtoReflect.Descriptor instead.
 func (*TunnelFrame) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{0}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *TunnelFrame) GetData() []byte {
@@ -127,7 +127,7 @@ type StageRequest struct {
 
 func (x *StageRequest) Reset() {
 	*x = StageRequest{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[1]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -139,7 +139,7 @@ func (x *StageRequest) String() string {
 func (*StageRequest) ProtoMessage() {}
 
 func (x *StageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[1]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -152,7 +152,7 @@ func (x *StageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StageRequest.ProtoReflect.Descriptor instead.
 func (*StageRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{1}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *StageRequest) GetModelFingerprint() string {
@@ -182,7 +182,7 @@ type StageResponse struct {
 
 func (x *StageResponse) Reset() {
 	*x = StageResponse{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[2]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -194,7 +194,7 @@ func (x *StageResponse) String() string {
 func (*StageResponse) ProtoMessage() {}
 
 func (x *StageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[2]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -207,7 +207,7 @@ func (x *StageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StageResponse.ProtoReflect.Descriptor instead.
 func (*StageResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{2}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *StageResponse) GetStaged() uint32 {
@@ -261,7 +261,7 @@ type GpuInfo struct {
 
 func (x *GpuInfo) Reset() {
 	*x = GpuInfo{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[3]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -273,7 +273,7 @@ func (x *GpuInfo) String() string {
 func (*GpuInfo) ProtoMessage() {}
 
 func (x *GpuInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[3]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -286,7 +286,7 @@ func (x *GpuInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpuInfo.ProtoReflect.Descriptor instead.
 func (*GpuInfo) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{3}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GpuInfo) GetName() string {
@@ -356,7 +356,7 @@ type ExpertCoordinate struct {
 
 func (x *ExpertCoordinate) Reset() {
 	*x = ExpertCoordinate{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[4]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -368,7 +368,7 @@ func (x *ExpertCoordinate) String() string {
 func (*ExpertCoordinate) ProtoMessage() {}
 
 func (x *ExpertCoordinate) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[4]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -381,7 +381,7 @@ func (x *ExpertCoordinate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpertCoordinate.ProtoReflect.Descriptor instead.
 func (*ExpertCoordinate) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{4}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ExpertCoordinate) GetLayerId() uint32 {
@@ -409,7 +409,7 @@ type TensorPayload struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Shape         []uint32               `protobuf:"varint,1,rep,packed,name=shape,proto3" json:"shape,omitempty"`
 	Dtype         string                 `protobuf:"bytes,2,opt,name=dtype,proto3" json:"dtype,omitempty"` // "fp16", "bf16", "int8"
-	Codec         CompressionCodec       `protobuf:"varint,3,opt,name=codec,proto3,enum=mesh_moe.v1.CompressionCodec" json:"codec,omitempty"`
+	Codec         CompressionCodec       `protobuf:"varint,3,opt,name=codec,proto3,enum=meshmog.v1.CompressionCodec" json:"codec,omitempty"`
 	Data          []byte                 `protobuf:"bytes,4,opt,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -417,7 +417,7 @@ type TensorPayload struct {
 
 func (x *TensorPayload) Reset() {
 	*x = TensorPayload{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[5]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -429,7 +429,7 @@ func (x *TensorPayload) String() string {
 func (*TensorPayload) ProtoMessage() {}
 
 func (x *TensorPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[5]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -442,7 +442,7 @@ func (x *TensorPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TensorPayload.ProtoReflect.Descriptor instead.
 func (*TensorPayload) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{5}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *TensorPayload) GetShape() []uint32 {
@@ -487,7 +487,7 @@ type ExpertExecRequest struct {
 
 func (x *ExpertExecRequest) Reset() {
 	*x = ExpertExecRequest{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[6]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +499,7 @@ func (x *ExpertExecRequest) String() string {
 func (*ExpertExecRequest) ProtoMessage() {}
 
 func (x *ExpertExecRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[6]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +512,7 @@ func (x *ExpertExecRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpertExecRequest.ProtoReflect.Descriptor instead.
 func (*ExpertExecRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{6}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ExpertExecRequest) GetSessionId() string {
@@ -571,7 +571,7 @@ type ExpertExecResponse struct {
 
 func (x *ExpertExecResponse) Reset() {
 	*x = ExpertExecResponse{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[7]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -583,7 +583,7 @@ func (x *ExpertExecResponse) String() string {
 func (*ExpertExecResponse) ProtoMessage() {}
 
 func (x *ExpertExecResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[7]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -596,7 +596,7 @@ func (x *ExpertExecResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpertExecResponse.ProtoReflect.Descriptor instead.
 func (*ExpertExecResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{7}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ExpertExecResponse) GetSessionId() string {
@@ -652,7 +652,7 @@ type WeightFetchRequest struct {
 
 func (x *WeightFetchRequest) Reset() {
 	*x = WeightFetchRequest{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[8]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +664,7 @@ func (x *WeightFetchRequest) String() string {
 func (*WeightFetchRequest) ProtoMessage() {}
 
 func (x *WeightFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[8]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +677,7 @@ func (x *WeightFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeightFetchRequest.ProtoReflect.Descriptor instead.
 func (*WeightFetchRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{8}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *WeightFetchRequest) GetModelId() string {
@@ -714,7 +714,7 @@ type WeightChunk struct {
 
 func (x *WeightChunk) Reset() {
 	*x = WeightChunk{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[9]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -726,7 +726,7 @@ func (x *WeightChunk) String() string {
 func (*WeightChunk) ProtoMessage() {}
 
 func (x *WeightChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[9]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -739,7 +739,7 @@ func (x *WeightChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeightChunk.ProtoReflect.Descriptor instead.
 func (*WeightChunk) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{9}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *WeightChunk) GetExpert() *ExpertCoordinate {
@@ -788,7 +788,7 @@ type PrefetchHint struct {
 
 func (x *PrefetchHint) Reset() {
 	*x = PrefetchHint{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[10]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -800,7 +800,7 @@ func (x *PrefetchHint) String() string {
 func (*PrefetchHint) ProtoMessage() {}
 
 func (x *PrefetchHint) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[10]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +813,7 @@ func (x *PrefetchHint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrefetchHint.ProtoReflect.Descriptor instead.
 func (*PrefetchHint) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{10}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PrefetchHint) GetSessionId() string {
@@ -846,7 +846,7 @@ type PrefetchAck struct {
 
 func (x *PrefetchAck) Reset() {
 	*x = PrefetchAck{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[11]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -858,7 +858,7 @@ func (x *PrefetchAck) String() string {
 func (*PrefetchAck) ProtoMessage() {}
 
 func (x *PrefetchAck) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[11]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -871,7 +871,7 @@ func (x *PrefetchAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrefetchAck.ProtoReflect.Descriptor instead.
 func (*PrefetchAck) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{11}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PrefetchAck) GetAccepted() []*ExpertCoordinate {
@@ -890,7 +890,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[12]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -902,7 +902,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[12]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -915,7 +915,7 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{12}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *StatusRequest) GetCallerAddr() string {
@@ -941,7 +941,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[13]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -953,7 +953,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_inference_proto_msgTypes[13]
+	mi := &file_meshmog_v1_inference_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -966,7 +966,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_inference_proto_rawDescGZIP(), []int{13}
+	return file_meshmog_v1_inference_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *StatusResponse) GetPeerId() string {
@@ -1025,11 +1025,12 @@ func (x *StatusResponse) GetGpu() *GpuInfo {
 	return nil
 }
 
-var File_mesh_moe_v1_inference_proto protoreflect.FileDescriptor
+var File_meshmog_v1_inference_proto protoreflect.FileDescriptor
 
-const file_mesh_moe_v1_inference_proto_rawDesc = "" +
+const file_meshmog_v1_inference_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmesh_moe/v1/inference.proto\x12\vmesh_moe.v1\"!\n" +
+	"\x1ameshmog/v1/inference.proto\x12\n" +
+	"meshmog.v1\"!\n" +
 	"\vTunnelFrame\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"^\n" +
 	"\fStageRequest\x12+\n" +
@@ -1056,52 +1057,52 @@ const file_mesh_moe_v1_inference_proto_rawDesc = "" +
 	"\x10ExpertCoordinate\x12\x19\n" +
 	"\blayer_id\x18\x01 \x01(\rR\alayerId\x12\x1b\n" +
 	"\texpert_id\x18\x02 \x01(\rR\bexpertId\x12!\n" +
-	"\fquant_format\x18\x03 \x01(\tR\vquantFormat\"\x84\x01\n" +
+	"\fquant_format\x18\x03 \x01(\tR\vquantFormat\"\x83\x01\n" +
 	"\rTensorPayload\x12\x14\n" +
 	"\x05shape\x18\x01 \x03(\rR\x05shape\x12\x14\n" +
-	"\x05dtype\x18\x02 \x01(\tR\x05dtype\x123\n" +
-	"\x05codec\x18\x03 \x01(\x0e2\x1d.mesh_moe.v1.CompressionCodecR\x05codec\x12\x12\n" +
-	"\x04data\x18\x04 \x01(\fR\x04data\"\xa4\x02\n" +
+	"\x05dtype\x18\x02 \x01(\tR\x05dtype\x122\n" +
+	"\x05codec\x18\x03 \x01(\x0e2\x1c.meshmog.v1.CompressionCodecR\x05codec\x12\x12\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\"\xa2\x02\n" +
 	"\x11ExpertExecRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
-	"\astep_id\x18\x02 \x01(\x04R\x06stepId\x127\n" +
-	"\atargets\x18\x03 \x03(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\atargets\x12%\n" +
-	"\x0erouter_weights\x18\x04 \x03(\x02R\rrouterWeights\x12=\n" +
-	"\fhidden_state\x18\x05 \x01(\v2\x1a.mesh_moe.v1.TensorPayloadR\vhiddenState\x128\n" +
-	"\x18request_activation_proof\x18\x06 \x01(\bR\x16requestActivationProof\"\xfd\x01\n" +
+	"\astep_id\x18\x02 \x01(\x04R\x06stepId\x126\n" +
+	"\atargets\x18\x03 \x03(\v2\x1c.meshmog.v1.ExpertCoordinateR\atargets\x12%\n" +
+	"\x0erouter_weights\x18\x04 \x03(\x02R\rrouterWeights\x12<\n" +
+	"\fhidden_state\x18\x05 \x01(\v2\x19.meshmog.v1.TensorPayloadR\vhiddenState\x128\n" +
+	"\x18request_activation_proof\x18\x06 \x01(\bR\x16requestActivationProof\"\xfc\x01\n" +
 	"\x12ExpertExecResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
-	"\astep_id\x18\x02 \x01(\x04R\x06stepId\x12G\n" +
-	"\x11aggregated_output\x18\x03 \x01(\v2\x1a.mesh_moe.v1.TensorPayloadR\x10aggregatedOutput\x12(\n" +
+	"\astep_id\x18\x02 \x01(\x04R\x06stepId\x12F\n" +
+	"\x11aggregated_output\x18\x03 \x01(\v2\x19.meshmog.v1.TensorPayloadR\x10aggregatedOutput\x12(\n" +
 	"\x10toploc_lsh_proof\x18\x04 \x01(\fR\x0etoplocLshProof\x12&\n" +
 	"\x0fcompute_time_us\x18\x05 \x01(\rR\rcomputeTimeUs\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"\x84\x01\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\"\x83\x01\n" +
 	"\x12WeightFetchRequest\x12\x19\n" +
-	"\bmodel_id\x18\x01 \x01(\tR\amodelId\x127\n" +
-	"\aexperts\x18\x02 \x03(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\aexperts\x12\x1a\n" +
-	"\bpriority\x18\x03 \x01(\rR\bpriority\"\xbc\x01\n" +
-	"\vWeightChunk\x125\n" +
-	"\x06expert\x18\x01 \x01(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\x06expert\x12\x16\n" +
+	"\bmodel_id\x18\x01 \x01(\tR\amodelId\x126\n" +
+	"\aexperts\x18\x02 \x03(\v2\x1c.meshmog.v1.ExpertCoordinateR\aexperts\x12\x1a\n" +
+	"\bpriority\x18\x03 \x01(\rR\bpriority\"\xbb\x01\n" +
+	"\vWeightChunk\x124\n" +
+	"\x06expert\x18\x01 \x01(\v2\x1c.meshmog.v1.ExpertCoordinateR\x06expert\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x04R\x06offset\x12\x1f\n" +
 	"\vtotal_bytes\x18\x03 \x01(\x04R\n" +
 	"totalBytes\x12\x18\n" +
 	"\apayload\x18\x04 \x01(\fR\apayload\x12#\n" +
-	"\rsha256_digest\x18\x05 \x01(\fR\fsha256Digest\"\x9e\x01\n" +
+	"\rsha256_digest\x18\x05 \x01(\fR\fsha256Digest\"\x9d\x01\n" +
 	"\fPrefetchHint\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12#\n" +
-	"\rcurrent_layer\x18\x02 \x01(\rR\fcurrentLayer\x12J\n" +
-	"\x11predicted_experts\x18\x03 \x03(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\x10predictedExperts\"H\n" +
-	"\vPrefetchAck\x129\n" +
-	"\baccepted\x18\x01 \x03(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\baccepted\"0\n" +
+	"\rcurrent_layer\x18\x02 \x01(\rR\fcurrentLayer\x12I\n" +
+	"\x11predicted_experts\x18\x03 \x03(\v2\x1c.meshmog.v1.ExpertCoordinateR\x10predictedExperts\"G\n" +
+	"\vPrefetchAck\x128\n" +
+	"\baccepted\x18\x01 \x03(\v2\x1c.meshmog.v1.ExpertCoordinateR\baccepted\"0\n" +
 	"\rStatusRequest\x12\x1f\n" +
 	"\vcaller_addr\x18\x01 \x01(\tR\n" +
-	"callerAddr\"\xc9\x02\n" +
+	"callerAddr\"\xc7\x02\n" +
 	"\x0eStatusResponse\x12\x17\n" +
-	"\apeer_id\x18\x01 \x01(\tR\x06peerId\x12D\n" +
-	"\x0ehosted_experts\x18\x02 \x03(\v2\x1d.mesh_moe.v1.ExpertCoordinateR\rhostedExperts\x12\x1f\n" +
+	"\apeer_id\x18\x01 \x01(\tR\x06peerId\x12C\n" +
+	"\x0ehosted_experts\x18\x02 \x03(\v2\x1c.meshmog.v1.ExpertCoordinateR\rhostedExperts\x12\x1f\n" +
 	"\vqueue_depth\x18\x03 \x01(\rR\n" +
 	"queueDepth\x122\n" +
 	"\x15available_upload_mbps\x18\x04 \x01(\x02R\x13availableUploadMbps\x12\x19\n" +
@@ -1109,76 +1110,76 @@ const file_mesh_moe_v1_inference_proto_rawDesc = "" +
 	"\vlisten_addr\x18\x06 \x01(\tR\n" +
 	"listenAddr\x12\x1f\n" +
 	"\vknown_peers\x18\a \x03(\tR\n" +
-	"knownPeers\x12&\n" +
-	"\x03gpu\x18\b \x01(\v2\x14.mesh_moe.v1.GpuInfoR\x03gpu*\x99\x01\n" +
+	"knownPeers\x12%\n" +
+	"\x03gpu\x18\b \x01(\v2\x13.meshmog.v1.GpuInfoR\x03gpu*\x99\x01\n" +
 	"\x10CompressionCodec\x12!\n" +
 	"\x1dCOMPRESSION_CODEC_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16COMPRESSION_CODEC_NONE\x10\x01\x12%\n" +
 	"!COMPRESSION_CODEC_BYTE_SPLIT_ZSTD\x10\x02\x12\x1f\n" +
-	"\x1bCOMPRESSION_CODEC_FP8_QUANT\x10\x032\xd6\x03\n" +
-	"\x15SwarmInferenceService\x12U\n" +
-	"\x0eExecuteExperts\x12\x1e.mesh_moe.v1.ExpertExecRequest\x1a\x1f.mesh_moe.v1.ExpertExecResponse(\x010\x01\x12Q\n" +
-	"\x12FetchExpertWeights\x12\x1f.mesh_moe.v1.WeightFetchRequest\x1a\x18.mesh_moe.v1.WeightChunk0\x01\x12C\n" +
-	"\fHintPrefetch\x12\x19.mesh_moe.v1.PrefetchHint\x1a\x18.mesh_moe.v1.PrefetchAck\x12E\n" +
+	"\x1bCOMPRESSION_CODEC_FP8_QUANT\x10\x032\xca\x03\n" +
+	"\x15SwarmInferenceService\x12S\n" +
+	"\x0eExecuteExperts\x12\x1d.meshmog.v1.ExpertExecRequest\x1a\x1e.meshmog.v1.ExpertExecResponse(\x010\x01\x12O\n" +
+	"\x12FetchExpertWeights\x12\x1e.meshmog.v1.WeightFetchRequest\x1a\x17.meshmog.v1.WeightChunk0\x01\x12A\n" +
+	"\fHintPrefetch\x12\x18.meshmog.v1.PrefetchHint\x1a\x17.meshmog.v1.PrefetchAck\x12C\n" +
 	"\n" +
-	"NodeStatus\x12\x1a.mesh_moe.v1.StatusRequest\x1a\x1b.mesh_moe.v1.StatusResponse\x12@\n" +
-	"\x06Tunnel\x12\x18.mesh_moe.v1.TunnelFrame\x1a\x18.mesh_moe.v1.TunnelFrame(\x010\x01\x12E\n" +
-	"\fStageTensors\x12\x19.mesh_moe.v1.StageRequest\x1a\x1a.mesh_moe.v1.StageResponseB6Z4github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1b\x06proto3"
+	"NodeStatus\x12\x19.meshmog.v1.StatusRequest\x1a\x1a.meshmog.v1.StatusResponse\x12>\n" +
+	"\x06Tunnel\x12\x17.meshmog.v1.TunnelFrame\x1a\x17.meshmog.v1.TunnelFrame(\x010\x01\x12C\n" +
+	"\fStageTensors\x12\x18.meshmog.v1.StageRequest\x1a\x19.meshmog.v1.StageResponseB8Z6github.com/jcpsimmons/meshmog/gen/meshmog/v1;meshmogv1b\x06proto3"
 
 var (
-	file_mesh_moe_v1_inference_proto_rawDescOnce sync.Once
-	file_mesh_moe_v1_inference_proto_rawDescData []byte
+	file_meshmog_v1_inference_proto_rawDescOnce sync.Once
+	file_meshmog_v1_inference_proto_rawDescData []byte
 )
 
-func file_mesh_moe_v1_inference_proto_rawDescGZIP() []byte {
-	file_mesh_moe_v1_inference_proto_rawDescOnce.Do(func() {
-		file_mesh_moe_v1_inference_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_mesh_moe_v1_inference_proto_rawDesc), len(file_mesh_moe_v1_inference_proto_rawDesc)))
+func file_meshmog_v1_inference_proto_rawDescGZIP() []byte {
+	file_meshmog_v1_inference_proto_rawDescOnce.Do(func() {
+		file_meshmog_v1_inference_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_meshmog_v1_inference_proto_rawDesc), len(file_meshmog_v1_inference_proto_rawDesc)))
 	})
-	return file_mesh_moe_v1_inference_proto_rawDescData
+	return file_meshmog_v1_inference_proto_rawDescData
 }
 
-var file_mesh_moe_v1_inference_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_mesh_moe_v1_inference_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
-var file_mesh_moe_v1_inference_proto_goTypes = []any{
-	(CompressionCodec)(0),      // 0: mesh_moe.v1.CompressionCodec
-	(*TunnelFrame)(nil),        // 1: mesh_moe.v1.TunnelFrame
-	(*StageRequest)(nil),       // 2: mesh_moe.v1.StageRequest
-	(*StageResponse)(nil),      // 3: mesh_moe.v1.StageResponse
-	(*GpuInfo)(nil),            // 4: mesh_moe.v1.GpuInfo
-	(*ExpertCoordinate)(nil),   // 5: mesh_moe.v1.ExpertCoordinate
-	(*TensorPayload)(nil),      // 6: mesh_moe.v1.TensorPayload
-	(*ExpertExecRequest)(nil),  // 7: mesh_moe.v1.ExpertExecRequest
-	(*ExpertExecResponse)(nil), // 8: mesh_moe.v1.ExpertExecResponse
-	(*WeightFetchRequest)(nil), // 9: mesh_moe.v1.WeightFetchRequest
-	(*WeightChunk)(nil),        // 10: mesh_moe.v1.WeightChunk
-	(*PrefetchHint)(nil),       // 11: mesh_moe.v1.PrefetchHint
-	(*PrefetchAck)(nil),        // 12: mesh_moe.v1.PrefetchAck
-	(*StatusRequest)(nil),      // 13: mesh_moe.v1.StatusRequest
-	(*StatusResponse)(nil),     // 14: mesh_moe.v1.StatusResponse
+var file_meshmog_v1_inference_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_meshmog_v1_inference_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_meshmog_v1_inference_proto_goTypes = []any{
+	(CompressionCodec)(0),      // 0: meshmog.v1.CompressionCodec
+	(*TunnelFrame)(nil),        // 1: meshmog.v1.TunnelFrame
+	(*StageRequest)(nil),       // 2: meshmog.v1.StageRequest
+	(*StageResponse)(nil),      // 3: meshmog.v1.StageResponse
+	(*GpuInfo)(nil),            // 4: meshmog.v1.GpuInfo
+	(*ExpertCoordinate)(nil),   // 5: meshmog.v1.ExpertCoordinate
+	(*TensorPayload)(nil),      // 6: meshmog.v1.TensorPayload
+	(*ExpertExecRequest)(nil),  // 7: meshmog.v1.ExpertExecRequest
+	(*ExpertExecResponse)(nil), // 8: meshmog.v1.ExpertExecResponse
+	(*WeightFetchRequest)(nil), // 9: meshmog.v1.WeightFetchRequest
+	(*WeightChunk)(nil),        // 10: meshmog.v1.WeightChunk
+	(*PrefetchHint)(nil),       // 11: meshmog.v1.PrefetchHint
+	(*PrefetchAck)(nil),        // 12: meshmog.v1.PrefetchAck
+	(*StatusRequest)(nil),      // 13: meshmog.v1.StatusRequest
+	(*StatusResponse)(nil),     // 14: meshmog.v1.StatusResponse
 }
-var file_mesh_moe_v1_inference_proto_depIdxs = []int32{
-	0,  // 0: mesh_moe.v1.TensorPayload.codec:type_name -> mesh_moe.v1.CompressionCodec
-	5,  // 1: mesh_moe.v1.ExpertExecRequest.targets:type_name -> mesh_moe.v1.ExpertCoordinate
-	6,  // 2: mesh_moe.v1.ExpertExecRequest.hidden_state:type_name -> mesh_moe.v1.TensorPayload
-	6,  // 3: mesh_moe.v1.ExpertExecResponse.aggregated_output:type_name -> mesh_moe.v1.TensorPayload
-	5,  // 4: mesh_moe.v1.WeightFetchRequest.experts:type_name -> mesh_moe.v1.ExpertCoordinate
-	5,  // 5: mesh_moe.v1.WeightChunk.expert:type_name -> mesh_moe.v1.ExpertCoordinate
-	5,  // 6: mesh_moe.v1.PrefetchHint.predicted_experts:type_name -> mesh_moe.v1.ExpertCoordinate
-	5,  // 7: mesh_moe.v1.PrefetchAck.accepted:type_name -> mesh_moe.v1.ExpertCoordinate
-	5,  // 8: mesh_moe.v1.StatusResponse.hosted_experts:type_name -> mesh_moe.v1.ExpertCoordinate
-	4,  // 9: mesh_moe.v1.StatusResponse.gpu:type_name -> mesh_moe.v1.GpuInfo
-	7,  // 10: mesh_moe.v1.SwarmInferenceService.ExecuteExperts:input_type -> mesh_moe.v1.ExpertExecRequest
-	9,  // 11: mesh_moe.v1.SwarmInferenceService.FetchExpertWeights:input_type -> mesh_moe.v1.WeightFetchRequest
-	11, // 12: mesh_moe.v1.SwarmInferenceService.HintPrefetch:input_type -> mesh_moe.v1.PrefetchHint
-	13, // 13: mesh_moe.v1.SwarmInferenceService.NodeStatus:input_type -> mesh_moe.v1.StatusRequest
-	1,  // 14: mesh_moe.v1.SwarmInferenceService.Tunnel:input_type -> mesh_moe.v1.TunnelFrame
-	2,  // 15: mesh_moe.v1.SwarmInferenceService.StageTensors:input_type -> mesh_moe.v1.StageRequest
-	8,  // 16: mesh_moe.v1.SwarmInferenceService.ExecuteExperts:output_type -> mesh_moe.v1.ExpertExecResponse
-	10, // 17: mesh_moe.v1.SwarmInferenceService.FetchExpertWeights:output_type -> mesh_moe.v1.WeightChunk
-	12, // 18: mesh_moe.v1.SwarmInferenceService.HintPrefetch:output_type -> mesh_moe.v1.PrefetchAck
-	14, // 19: mesh_moe.v1.SwarmInferenceService.NodeStatus:output_type -> mesh_moe.v1.StatusResponse
-	1,  // 20: mesh_moe.v1.SwarmInferenceService.Tunnel:output_type -> mesh_moe.v1.TunnelFrame
-	3,  // 21: mesh_moe.v1.SwarmInferenceService.StageTensors:output_type -> mesh_moe.v1.StageResponse
+var file_meshmog_v1_inference_proto_depIdxs = []int32{
+	0,  // 0: meshmog.v1.TensorPayload.codec:type_name -> meshmog.v1.CompressionCodec
+	5,  // 1: meshmog.v1.ExpertExecRequest.targets:type_name -> meshmog.v1.ExpertCoordinate
+	6,  // 2: meshmog.v1.ExpertExecRequest.hidden_state:type_name -> meshmog.v1.TensorPayload
+	6,  // 3: meshmog.v1.ExpertExecResponse.aggregated_output:type_name -> meshmog.v1.TensorPayload
+	5,  // 4: meshmog.v1.WeightFetchRequest.experts:type_name -> meshmog.v1.ExpertCoordinate
+	5,  // 5: meshmog.v1.WeightChunk.expert:type_name -> meshmog.v1.ExpertCoordinate
+	5,  // 6: meshmog.v1.PrefetchHint.predicted_experts:type_name -> meshmog.v1.ExpertCoordinate
+	5,  // 7: meshmog.v1.PrefetchAck.accepted:type_name -> meshmog.v1.ExpertCoordinate
+	5,  // 8: meshmog.v1.StatusResponse.hosted_experts:type_name -> meshmog.v1.ExpertCoordinate
+	4,  // 9: meshmog.v1.StatusResponse.gpu:type_name -> meshmog.v1.GpuInfo
+	7,  // 10: meshmog.v1.SwarmInferenceService.ExecuteExperts:input_type -> meshmog.v1.ExpertExecRequest
+	9,  // 11: meshmog.v1.SwarmInferenceService.FetchExpertWeights:input_type -> meshmog.v1.WeightFetchRequest
+	11, // 12: meshmog.v1.SwarmInferenceService.HintPrefetch:input_type -> meshmog.v1.PrefetchHint
+	13, // 13: meshmog.v1.SwarmInferenceService.NodeStatus:input_type -> meshmog.v1.StatusRequest
+	1,  // 14: meshmog.v1.SwarmInferenceService.Tunnel:input_type -> meshmog.v1.TunnelFrame
+	2,  // 15: meshmog.v1.SwarmInferenceService.StageTensors:input_type -> meshmog.v1.StageRequest
+	8,  // 16: meshmog.v1.SwarmInferenceService.ExecuteExperts:output_type -> meshmog.v1.ExpertExecResponse
+	10, // 17: meshmog.v1.SwarmInferenceService.FetchExpertWeights:output_type -> meshmog.v1.WeightChunk
+	12, // 18: meshmog.v1.SwarmInferenceService.HintPrefetch:output_type -> meshmog.v1.PrefetchAck
+	14, // 19: meshmog.v1.SwarmInferenceService.NodeStatus:output_type -> meshmog.v1.StatusResponse
+	1,  // 20: meshmog.v1.SwarmInferenceService.Tunnel:output_type -> meshmog.v1.TunnelFrame
+	3,  // 21: meshmog.v1.SwarmInferenceService.StageTensors:output_type -> meshmog.v1.StageResponse
 	16, // [16:22] is the sub-list for method output_type
 	10, // [10:16] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -1186,27 +1187,27 @@ var file_mesh_moe_v1_inference_proto_depIdxs = []int32{
 	0,  // [0:10] is the sub-list for field type_name
 }
 
-func init() { file_mesh_moe_v1_inference_proto_init() }
-func file_mesh_moe_v1_inference_proto_init() {
-	if File_mesh_moe_v1_inference_proto != nil {
+func init() { file_meshmog_v1_inference_proto_init() }
+func file_meshmog_v1_inference_proto_init() {
+	if File_meshmog_v1_inference_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mesh_moe_v1_inference_proto_rawDesc), len(file_mesh_moe_v1_inference_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meshmog_v1_inference_proto_rawDesc), len(file_meshmog_v1_inference_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_mesh_moe_v1_inference_proto_goTypes,
-		DependencyIndexes: file_mesh_moe_v1_inference_proto_depIdxs,
-		EnumInfos:         file_mesh_moe_v1_inference_proto_enumTypes,
-		MessageInfos:      file_mesh_moe_v1_inference_proto_msgTypes,
+		GoTypes:           file_meshmog_v1_inference_proto_goTypes,
+		DependencyIndexes: file_meshmog_v1_inference_proto_depIdxs,
+		EnumInfos:         file_meshmog_v1_inference_proto_enumTypes,
+		MessageInfos:      file_meshmog_v1_inference_proto_msgTypes,
 	}.Build()
-	File_mesh_moe_v1_inference_proto = out.File
-	file_mesh_moe_v1_inference_proto_goTypes = nil
-	file_mesh_moe_v1_inference_proto_depIdxs = nil
+	File_meshmog_v1_inference_proto = out.File
+	file_meshmog_v1_inference_proto_goTypes = nil
+	file_meshmog_v1_inference_proto_depIdxs = nil
 }

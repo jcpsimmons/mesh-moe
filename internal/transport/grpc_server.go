@@ -13,19 +13,19 @@ import (
 
 	"golang.org/x/time/rate"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
-	"github.com/jcpsimmons/mesh-moe/internal/cache"
-	"github.com/jcpsimmons/mesh-moe/internal/codec"
-	"github.com/jcpsimmons/mesh-moe/internal/engine"
-	"github.com/jcpsimmons/mesh-moe/internal/model"
-	"github.com/jcpsimmons/mesh-moe/internal/verify"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
+	"github.com/jcpsimmons/meshmog/internal/cache"
+	"github.com/jcpsimmons/meshmog/internal/codec"
+	"github.com/jcpsimmons/meshmog/internal/engine"
+	"github.com/jcpsimmons/meshmog/internal/model"
+	"github.com/jcpsimmons/meshmog/internal/verify"
 )
 
 const chunkSize = 64 << 10
 
 // Server implements SwarmInferenceService over this node's local shards.
 type Server struct {
-	moev1.UnimplementedSwarmInferenceServiceServer
+	mogv1.UnimplementedSwarmInferenceServiceServer
 
 	Dir        string
 	M          *model.Manifest
@@ -45,9 +45,9 @@ type Server struct {
 	// ModelID overrides M.ModelID (GPU backend has no synthetic manifest).
 	ModelID string
 	// GPU backend hooks; nil on synthetic nodes.
-	GPU          func() *moev1.GpuInfo
+	GPU          func() *mogv1.GpuInfo
 	TunnelTarget func() string // loopback ggml-rpc-server address, "" if not ready
-	Stage        func(context.Context, *moev1.StageRequest) *moev1.StageResponse
+	Stage        func(context.Context, *mogv1.StageRequest) *mogv1.StageResponse
 	TunnelStats  func(peerID string) *TunnelCounters // per calling peer
 	TunnelAllow  func(peerID string) bool            // nil = any authenticated peer
 
@@ -75,7 +75,7 @@ func (s *Server) modelID() string {
 	return ""
 }
 
-func coordKey(c *moev1.ExpertCoordinate) model.Key {
+func coordKey(c *mogv1.ExpertCoordinate) model.Key {
 	return model.Key{Layer: c.GetLayerId(), Expert: c.GetExpertId()}
 }
 
@@ -96,7 +96,7 @@ func (s *Server) loadWeights(ctx context.Context, k model.Key, prefetch bool) (*
 	})
 }
 
-func (s *Server) FetchExpertWeights(req *moev1.WeightFetchRequest, stream moev1.SwarmInferenceService_FetchExpertWeightsServer) error {
+func (s *Server) FetchExpertWeights(req *mogv1.WeightFetchRequest, stream mogv1.SwarmInferenceService_FetchExpertWeightsServer) error {
 	if s.M == nil {
 		return errNoShards
 	}
@@ -125,8 +125,8 @@ func (s *Server) FetchExpertWeights(req *moev1.WeightFetchRequest, stream moev1.
 					return err
 				}
 			}
-			ch := &moev1.WeightChunk{
-				Expert:     &moev1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat},
+			ch := &mogv1.WeightChunk{
+				Expert:     &mogv1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat},
 				Offset:     uint64(off),
 				TotalBytes: total,
 				Payload:    b[off:end],
@@ -142,7 +142,7 @@ func (s *Server) FetchExpertWeights(req *moev1.WeightFetchRequest, stream moev1.
 	return nil
 }
 
-func (s *Server) ExecuteExperts(stream moev1.SwarmInferenceService_ExecuteExpertsServer) error {
+func (s *Server) ExecuteExperts(stream mogv1.SwarmInferenceService_ExecuteExpertsServer) error {
 	if s.M == nil {
 		return errNoShards
 	}
@@ -164,10 +164,10 @@ func (s *Server) ExecuteExperts(stream moev1.SwarmInferenceService_ExecuteExpert
 	}
 }
 
-func (s *Server) execOne(ctx context.Context, req *moev1.ExpertExecRequest) *moev1.ExpertExecResponse {
+func (s *Server) execOne(ctx context.Context, req *mogv1.ExpertExecRequest) *mogv1.ExpertExecResponse {
 	t0 := time.Now()
-	resp := &moev1.ExpertExecResponse{SessionId: req.GetSessionId(), StepId: req.GetStepId()}
-	fail := func(err error) *moev1.ExpertExecResponse { resp.Error = err.Error(); return resp }
+	resp := &mogv1.ExpertExecResponse{SessionId: req.GetSessionId(), StepId: req.GetStepId()}
+	fail := func(err error) *mogv1.ExpertExecResponse { resp.Error = err.Error(); return resp }
 
 	x, err := codec.DecodeTensor(req.GetHiddenState())
 	if err != nil {
@@ -205,11 +205,11 @@ func (s *Server) execOne(ctx context.Context, req *moev1.ExpertExecRequest) *moe
 	return resp
 }
 
-func (s *Server) HintPrefetch(ctx context.Context, h *moev1.PrefetchHint) (*moev1.PrefetchAck, error) {
+func (s *Server) HintPrefetch(ctx context.Context, h *mogv1.PrefetchHint) (*mogv1.PrefetchAck, error) {
 	if s.M == nil {
-		return &moev1.PrefetchAck{}, nil
+		return &mogv1.PrefetchAck{}, nil
 	}
-	ack := &moev1.PrefetchAck{}
+	ack := &mogv1.PrefetchAck{}
 	for _, c := range h.GetPredictedExperts() {
 		k := coordKey(c)
 		if !s.hosted[k] {
@@ -227,11 +227,11 @@ func (s *Server) HintPrefetch(ctx context.Context, h *moev1.PrefetchHint) (*moev
 	return ack, nil
 }
 
-func (s *Server) NodeStatus(ctx context.Context, req *moev1.StatusRequest) (*moev1.StatusResponse, error) {
+func (s *Server) NodeStatus(ctx context.Context, req *mogv1.StatusRequest) (*mogv1.StatusResponse, error) {
 	if a := req.GetCallerAddr(); a != "" && s.OnCaller != nil {
 		s.OnCaller(a)
 	}
-	r := &moev1.StatusResponse{
+	r := &mogv1.StatusResponse{
 		PeerId: s.PeerID, QueueDepth: uint32(max(0, s.inflight.Load())),
 		AvailableUploadMbps: s.UploadMbps, ModelId: s.modelID(), ListenAddr: s.ListenAddr,
 	}
@@ -239,7 +239,7 @@ func (s *Server) NodeStatus(ctx context.Context, req *moev1.StatusRequest) (*moe
 		r.Gpu = s.GPU()
 	}
 	for _, k := range s.Hosted {
-		r.HostedExperts = append(r.HostedExperts, &moev1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat})
+		r.HostedExperts = append(r.HostedExperts, &mogv1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat})
 	}
 	if s.KnownPeers != nil {
 		r.KnownPeers = s.KnownPeers()

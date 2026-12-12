@@ -10,7 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Config mirrors ~/.mesh-moe/config.yaml.
+// Config mirrors ~/.meshmog/config.yaml.
 type Config struct {
 	DataDir string        `mapstructure:"data_dir" yaml:"data_dir"`
 	Node    NodeConfig    `mapstructure:"node" yaml:"node"`
@@ -72,9 +72,9 @@ type RuntimeConfig struct {
 func defaultDataDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ".mesh-moe"
+		return ".meshmog"
 	}
-	return filepath.Join(home, ".mesh-moe")
+	return filepath.Join(home, ".meshmog")
 }
 
 func defaults() Config {
@@ -120,7 +120,7 @@ func loadConfig(path string) (*Config, error) {
 	cfg := defaults()
 	v := viper.New()
 	v.SetConfigFile(expand(path))
-	v.SetEnvPrefix("MESH_MOE")
+	v.SetEnvPrefix("MESHMOG")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
 	if err := v.ReadInConfig(); err != nil {

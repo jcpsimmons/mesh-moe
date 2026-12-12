@@ -1,4 +1,4 @@
-module github.com/jcpsimmons/mesh-moe
+module github.com/jcpsimmons/meshmog
 
 go 1.27.1
 

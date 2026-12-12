@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.2
-// source: mesh_moe/v1/control.proto
+// source: meshmog/v1/control.proto
 
-package moev1
+package meshmogv1
 
 import (
 	context "context"
@@ -19,10 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LocalControlService_Generate_FullMethodName    = "/mesh_moe.v1.LocalControlService/Generate"
-	LocalControlService_CacheStatus_FullMethodName = "/mesh_moe.v1.LocalControlService/CacheStatus"
-	LocalControlService_ListPeers_FullMethodName   = "/mesh_moe.v1.LocalControlService/ListPeers"
-	LocalControlService_Topology_FullMethodName    = "/mesh_moe.v1.LocalControlService/Topology"
+	LocalControlService_Generate_FullMethodName    = "/meshmog.v1.LocalControlService/Generate"
+	LocalControlService_CacheStatus_FullMethodName = "/meshmog.v1.LocalControlService/CacheStatus"
+	LocalControlService_ListPeers_FullMethodName   = "/meshmog.v1.LocalControlService/ListPeers"
+	LocalControlService_Topology_FullMethodName    = "/meshmog.v1.LocalControlService/Topology"
 )
 
 // LocalControlServiceClient is the client API for LocalControlService service.
@@ -218,7 +218,7 @@ func _LocalControlService_Topology_Handler(srv interface{}, ctx context.Context,
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var LocalControlService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "mesh_moe.v1.LocalControlService",
+	ServiceName: "meshmog.v1.LocalControlService",
 	HandlerType: (*LocalControlServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -241,5 +241,5 @@ var LocalControlService_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "mesh_moe/v1/control.proto",
+	Metadata: "meshmog/v1/control.proto",
 }

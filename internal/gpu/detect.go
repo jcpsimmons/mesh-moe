@@ -1,5 +1,5 @@
 // Package gpu runs the real-model GPU backend: llama.cpp processes driven by
-// the mesh-moe daemon, with ggml RPC traffic carried over the peer mTLS
+// the meshmog daemon, with ggml RPC traffic carried over the peer mTLS
 // channel and remote tensors staged from each peer's own model copy.
 package gpu
 
@@ -13,23 +13,23 @@ import (
 	"sync"
 	"time"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 var (
 	detectMu   sync.Mutex
 	detectAt   time.Time
-	detectLast *moev1.GpuInfo
+	detectLast *mogv1.GpuInfo
 )
 
 // Detect reports the local accelerator. Results are cached for 2s.
-func Detect() *moev1.GpuInfo {
+func Detect() *mogv1.GpuInfo {
 	detectMu.Lock()
 	defer detectMu.Unlock()
 	if detectLast != nil && time.Since(detectAt) < 2*time.Second {
 		return clone(detectLast)
 	}
-	g := &moev1.GpuInfo{Api: "cpu", Name: runtime.GOARCH + " CPU"}
+	g := &mogv1.GpuInfo{Api: "cpu", Name: runtime.GOARCH + " CPU"}
 	g.Hostname, _ = os.Hostname()
 	g.Hostname = strings.TrimSuffix(strings.SplitN(g.Hostname, ".", 2)[0], ".local")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -62,6 +62,6 @@ func Detect() *moev1.GpuInfo {
 	return clone(g)
 }
 
-func clone(g *moev1.GpuInfo) *moev1.GpuInfo {
-	return &moev1.GpuInfo{Name: g.Name, Api: g.Api, VramTotal: g.VramTotal, VramUsed: g.VramUsed, Hostname: g.Hostname}
+func clone(g *mogv1.GpuInfo) *mogv1.GpuInfo {
+	return &mogv1.GpuInfo{Name: g.Name, Api: g.Api, VramTotal: g.VramTotal, VramUsed: g.VramUsed, Hostname: g.Hostname}
 }

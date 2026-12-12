@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
+	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 )
 
 type benchReport struct {
@@ -36,8 +36,9 @@ func newBench(g *globals) *cobra.Command {
 	var conc, promptLen, genLen, requests, depth int
 	var mode string
 	cmd := &cobra.Command{
-		Use:   "bench",
-		Short: "Single-stream latency and concurrent throughput benchmark against the daemon",
+		Use:     "ratio",
+		Aliases: []string{"bench", "mogcheck"},
+		Short:   "Ratio benchmark: single-stream latency and concurrent throughput against the swarm",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cl, closeFn, err := g.control()
 			if err != nil {
@@ -67,7 +68,7 @@ func newBench(g *globals) *cobra.Command {
 			snap := func() (uint64, uint64) {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
-				r, err := cl.CacheStatus(ctx, &moev1.CacheStatusRequest{Layer: -1, Top: 1})
+				r, err := cl.CacheStatus(ctx, &mogv1.CacheStatusRequest{Layer: -1, Top: 1})
 				if err != nil {
 					return 0, 0
 				}
