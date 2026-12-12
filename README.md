@@ -245,3 +245,7 @@ activations.
 | GGUF backbone/expert splitting on real GPUs | Done with `--backend llama`: real GGUF models; experts or whole layers on peer GPUs; tensors staged from the peer's own copy; ggml RPC over mTLS. llama.cpp runs as a supervised subprocess, not through CGo. That backend has no weight *streaming* into a cache and no per-expert verification: peers pair by GGUF fingerprint, and llama.cpp keeps weights resident. The synthetic backend still runs the full streaming and verification path. |
 | Real VRAM / pinned memory | Real under `--backend llama` (Metal and CUDA via llama.cpp). Under the synthetic engine, both cache tiers are host memory, though the budgets and the promotion and demotion logic are real. |
 | QUIC transport | Not built (HTTP/2 only) |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

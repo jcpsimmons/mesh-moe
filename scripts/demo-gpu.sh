@@ -12,8 +12,9 @@ set -euo pipefail
 HOST=${HOST:-bigbox}                         # ssh alias / tailnet name of the GPU host
 SELF=${SELF:-$(tailscale status --json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["Self"]["DNSName"].split(".")[0])' 2>/dev/null || hostname -s)}
 MODEL=${MODEL:-$HOME/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf}
-REMOTE_MODEL=${REMOTE_MODEL:-/home/simsies/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf}
-REMOTE_DIR=${REMOTE_DIR:-/home/simsies/work/mesh-moe}
+REMOTE_HOME=${REMOTE_HOME:-$(ssh "$HOST" 'echo $HOME')}
+REMOTE_MODEL=${REMOTE_MODEL:-$REMOTE_HOME/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf}
+REMOTE_DIR=${REMOTE_DIR:-$REMOTE_HOME/work/mesh-moe}
 REMOTE_LLAMA_BIN=${REMOTE_LLAMA_BIN:-$REMOTE_DIR/llama.cpp-q4/build/bin}
 LLAMA_BIN=${LLAMA_BIN:-$HOME/.mesh-moe/llama.cpp/build/bin}
 PLACEMENT=${PLACEMENT:-layers}
