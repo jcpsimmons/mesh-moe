@@ -12,9 +12,18 @@ swarm of peers, and the client gets them one of two ways:
 - **Remote execution** (LAN). Hidden states go to the peers that host the
   selected experts, and the weighted outputs come back.
 
-This implements the RFC "Decentralized Hybrid-MoE Inference CLI (mesh-moe)",
-Phases 1 to 4, against a pure-Go reference engine and synthetic models. See
-[Status vs. the RFC](#status-vs-the-rfc) for what is real and what is stubbed.
+This implements the RFC "Decentralized Hybrid-MoE Inference CLI (mesh-moe)"
+with two backends:
+
+- **`--backend llama`**: a real GGUF model (tested with Qwen4-35B-A3B Q4_K_M)
+  split across machines' GPUs. llama.cpp does the math (Metal, CUDA); mesh-moe
+  does discovery, placement, weight staging, mTLS transport and supervision.
+  See [GPU backend](#gpu-backend-real-models-across-machines).
+- **`--backend synthetic`** (default): a pure-Go reference engine over
+  synthetic models that implements the full RFC data path (weight streaming,
+  remote exec, prefetch, Merkle and TOPLOC verification).
+
+See [Status vs. the RFC](#status-vs-the-rfc) for what is real and what is stubbed.
 
 ## Quick start
 
@@ -45,6 +54,86 @@ mesh-moe bench --concurrency 8
 
 Every command takes `--json` and `--config` (default `~/.mesh-moe/config.yaml`).
 
+## GPU backend: real models across machines
+
+```bash
+make llama LLAMA_REF=<commit>   # llama.cpp with ggml RPC; same commit on every node
+make demo-gpu                   # this Mac + a CUDA box over the tailnet (scripts/demo-gpu.sh)
+COMPARE=1 make demo-gpu         # also benchmark experts vs layers vs local-only
+mesh-moe --config ~/.mesh-moe/gpu.yaml graph   # live node graph
+```
+
+By hand, with the same GGUF on both machines:
+
+```bash
+# GPU host (Linux, CUDA). Only the listed peer may use this GPU.
+mesh-moe daemon --backend llama --role host --gguf model.gguf \
+  --advertise bigbox:9443 --allow-peer "$(ssh mac mesh-moe id)"
+
+# client (Mac, Metal): runs the model, puts layer 0-19 work on the peer GPU
+mesh-moe daemon --backend llama --gguf model.gguf --advertise mac-studio:9443 \
+  --bootstrap bigbox:9443 --placement experts   # or: --placement layers
+mesh-moe run -p "hello"
+mesh-moe graph
+```
+
+What happens:
+
+1. **Discovery.** The client finds GPU hosts through bootstrap and gossip
+   (`NodeStatus` now advertises a `GpuInfo`: GPU name, VRAM, model fingerprint,
+   whether an RPC backend is up). Nodes only pair up when their GGUF headers
+   hash to the same fingerprint.
+2. **Placement.** `--placement experts` keeps the dense backbone (embeddings,
+   attention and linear attention, routers, shared experts, hyper-connections)
+   on the local GPU and puts the *routed expert* tensors of the peer's layers
+   on the peer GPU (llama.cpp `-ot` overrides). `--placement layers` gives
+   the peer whole transformer blocks instead (`-ts`, pipeline split).
+   `--remote-layers N` sets how many layers each peer gets (default: equal share).
+3. **Staging, not shipping.** Before loading, the client asks each peer to
+   stage its tensors from the peer's *own* copy of the model file
+   (`StageTensors`). The peer writes them into the ggml-rpc cache under their
+   FNV-1a content hash, the same key ggml-rpc uses, so when llama.cpp later
+   "uploads" those tensors it sends only the hash. For Qwen4-35B-A3B that is
+   9.1 GiB of experts staged in about 8 s on the peer's NVMe, instead of
+   about 5 minutes over Wi-Fi.
+4. **Transport.** Each peer runs `ggml-rpc-server` on loopback only. ggml RPC
+   is unauthenticated, so mesh-moe carries it over the existing mutual-TLS
+   gRPC channel (`Tunnel`, a bidi byte stream), allowlisted by peer id
+   (`--allow-peer`), and counts bytes and frames per peer for the graph.
+5. **Supervision.** The daemon runs `llama-server`. If it dies (for example,
+   because a peer restarted), the daemon rediscovers peers, restages and
+   reloads, typically in under a minute.
+
+`mesh-moe graph` draws the swarm live in the terminal: a box per node (GPU,
+API, what it holds, VRAM), links with animated traffic (rates, totals, RPC
+frames, RTT), the per-layer placement map, the last generation's speed, and a
+traffic sparkline. `--once` prints a single frame.
+
+### Measured: Mac Studio (M4 Max) + RTX 5090 over Wi-Fi (~35 ms RTT)
+
+Qwen4-35B-A3B-Uncensored Q4_K_M, 128-token generations, 20 of 40 layers on the peer:
+
+| Placement | Decode | Prefill | Network per token |
+|---|---|---|---|
+| experts on the 5090, backbone on the Mac | 4.5 tok/s | 23 tok/s | ~140 RPC frames |
+| layers 0-19 on the 5090 | 28-30 tok/s | 18-30 tok/s | ~25 RPC frames |
+| Mac alone (`--local-only`) | 72 tok/s | 225 tok/s | none |
+
+The expert split crosses the network once per MoE layer per token, so it is
+bound by round-trip time: 20 remote layers × ~35 ms of Wi-Fi. That is the
+RFC's own point: remote expert execution is a LAN feature. On wired Ethernet
+(sub-millisecond RTT) the per-token cost drops by more than an order of
+magnitude. When one machine holds the whole model, it is faster alone. The
+split pays off when a model does not fit on one machine, or when a GPU is
+idle elsewhere.
+
+Two llama.cpp defaults are turned off when peers are in use, because over a
+network they cost more than they save:
+
+- context checkpoints copy recurrent state back from the peer after every
+  prompt. That was about 140 MB per request and took prefill from 23 to 3 tok/s.
+- op offload ships host-resident weights to the peer for big batches.
+
 ## Commands
 
 | Command | What it does |
@@ -55,6 +144,9 @@ Every command takes `--json` and `--config` (default `~/.mesh-moe/config.yaml`).
 | `cache status --layer --top` | Shows hit rate, hot and warm tier usage, promotions, demotions, evictions, prefetch counters, predictor recall, and the hottest experts. |
 | `peers list --sort rtt\|bandwidth\|experts` | Lists peers with EWMA RTT, observed bandwidth, advertised expert ranges, trust, and audit results. |
 | `bench --concurrency --prompt-len --gen-len --requests --mode` | Single-stream latency (concurrency 1) or concurrent throughput: tok/s, p50/p95 latency, hit rate, bytes moved. |
+| `graph [--once]` | Live terminal node graph: nodes, GPUs, placement, animated per-link traffic. Works on both backends. |
+| `id` | Prints this node's key-bound peer id (for a GPU host's `--allow-peer`). |
+| `daemon --backend llama --role client\|host\|both --gguf --placement experts\|layers --remote-layers --allow-peer --llama-arg --local-only` | The GPU backend (see above). |
 
 ## How it works
 
@@ -144,6 +236,6 @@ activations.
 | Batch queue (`run --mode batch`) | Done (client-side queue over the daemon) |
 | Orthogonal obfuscation | Math and test only (`codec/obfuscate.go`). It is not wired into the request path. It needs peers that host Q-rotated weights, which means a weight-distribution step the RFC does not specify. RMSNorm and other non-linear ops are not rotation-invariant, so only the expert FFN can be rotated. |
 | libp2p Kademlia DHT | Not used. Discovery is bootstrap plus gossip through `NodeStatus`, with inbound peers learned from the caller's address. That converges fine for tens to low hundreds of nodes. `transport.Registry` is the seam for a Kademlia backend. |
-| GGUF backbone/expert splitting, llama.cpp / MLX via CGo | Not built. The engine is a pure-Go reference over synthetic, seed-deterministic models (`synthetic-tiny`, `-small`, `-base`), so their output text is meaningless. `engine/bridge.go` marks the seam. |
-| Real VRAM / pinned memory | Both cache tiers are host memory under the reference engine. The budgets and the promotion and demotion logic are real. |
+| GGUF backbone/expert splitting on real GPUs | Done with `--backend llama`: real GGUF models; experts or whole layers on peer GPUs; tensors staged from the peer's own copy; ggml RPC over mTLS. llama.cpp runs as a supervised subprocess, not through CGo. That backend has no weight *streaming* into a cache and no per-expert verification: peers pair by GGUF fingerprint, and llama.cpp keeps weights resident. The synthetic backend still runs the full streaming and verification path. |
+| Real VRAM / pinned memory | Real under `--backend llama` (Metal and CUDA via llama.cpp). Under the synthetic engine, both cache tiers are host memory, though the budgets and the promotion and demotion logic are real. |
 | QUIC transport | Not built (HTTP/2 only) |

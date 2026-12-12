@@ -22,6 +22,7 @@ const (
 	LocalControlService_Generate_FullMethodName    = "/mesh_moe.v1.LocalControlService/Generate"
 	LocalControlService_CacheStatus_FullMethodName = "/mesh_moe.v1.LocalControlService/CacheStatus"
 	LocalControlService_ListPeers_FullMethodName   = "/mesh_moe.v1.LocalControlService/ListPeers"
+	LocalControlService_Topology_FullMethodName    = "/mesh_moe.v1.LocalControlService/Topology"
 )
 
 // LocalControlServiceClient is the client API for LocalControlService service.
@@ -34,6 +35,7 @@ type LocalControlServiceClient interface {
 	Generate(ctx context.Context, in *GenerateRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GenerateEvent], error)
 	CacheStatus(ctx context.Context, in *CacheStatusRequest, opts ...grpc.CallOption) (*CacheStatusResponse, error)
 	ListPeers(ctx context.Context, in *ListPeersRequest, opts ...grpc.CallOption) (*ListPeersResponse, error)
+	Topology(ctx context.Context, in *TopologyRequest, opts ...grpc.CallOption) (*TopologyResponse, error)
 }
 
 type localControlServiceClient struct {
@@ -83,6 +85,16 @@ func (c *localControlServiceClient) ListPeers(ctx context.Context, in *ListPeers
 	return out, nil
 }
 
+func (c *localControlServiceClient) Topology(ctx context.Context, in *TopologyRequest, opts ...grpc.CallOption) (*TopologyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TopologyResponse)
+	err := c.cc.Invoke(ctx, LocalControlService_Topology_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LocalControlServiceServer is the server API for LocalControlService service.
 // All implementations must embed UnimplementedLocalControlServiceServer
 // for forward compatibility.
@@ -93,6 +105,7 @@ type LocalControlServiceServer interface {
 	Generate(*GenerateRequest, grpc.ServerStreamingServer[GenerateEvent]) error
 	CacheStatus(context.Context, *CacheStatusRequest) (*CacheStatusResponse, error)
 	ListPeers(context.Context, *ListPeersRequest) (*ListPeersResponse, error)
+	Topology(context.Context, *TopologyRequest) (*TopologyResponse, error)
 	mustEmbedUnimplementedLocalControlServiceServer()
 }
 
@@ -111,6 +124,9 @@ func (UnimplementedLocalControlServiceServer) CacheStatus(context.Context, *Cach
 }
 func (UnimplementedLocalControlServiceServer) ListPeers(context.Context, *ListPeersRequest) (*ListPeersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPeers not implemented")
+}
+func (UnimplementedLocalControlServiceServer) Topology(context.Context, *TopologyRequest) (*TopologyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Topology not implemented")
 }
 func (UnimplementedLocalControlServiceServer) mustEmbedUnimplementedLocalControlServiceServer() {}
 func (UnimplementedLocalControlServiceServer) testEmbeddedByValue()                             {}
@@ -180,6 +196,24 @@ func _LocalControlService_ListPeers_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LocalControlService_Topology_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TopologyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LocalControlServiceServer).Topology(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LocalControlService_Topology_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LocalControlServiceServer).Topology(ctx, req.(*TopologyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LocalControlService_ServiceDesc is the grpc.ServiceDesc for LocalControlService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -194,6 +228,10 @@ var LocalControlService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPeers",
 			Handler:    _LocalControlService_ListPeers_Handler,
+		},
+		{
+			MethodName: "Topology",
+			Handler:    _LocalControlService_Topology_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

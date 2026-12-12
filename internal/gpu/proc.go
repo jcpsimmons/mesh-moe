@@ -1,0 +1,147 @@
+package gpu
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// Proc is a supervised child process (ggml-rpc-server or llama-server).
+type Proc struct {
+	Name    string
+	LogPath string
+	cmd     *exec.Cmd
+	done    chan struct{}
+	err     error
+}
+
+// Start launches bin with args, logging to logPath.
+func Start(name, bin string, args, env []string, logPath string) (*Proc, error) {
+	if _, err := os.Stat(bin); err != nil {
+		return nil, fmt.Errorf("%s binary not found at %s (build llama.cpp with -DGGML_RPC=ON; see `make llama`)", name, bin)
+	}
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
+		return nil, err
+	}
+	lf, err := os.Create(logPath)
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(bin, args...)
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdout, cmd.Stderr = lf, lf
+	cmd.SysProcAttr = sysProcAttr()
+	fmt.Fprintf(lf, "# %s %s\n", bin, strings.Join(args, " "))
+	if err := cmd.Start(); err != nil {
+		lf.Close()
+		return nil, err
+	}
+	p := &Proc{Name: name, LogPath: logPath, cmd: cmd, done: make(chan struct{})}
+	go func() {
+		p.err = cmd.Wait()
+		lf.Close()
+		close(p.done)
+	}()
+	return p, nil
+}
+
+// Exited reports whether the process has ended.
+func (p *Proc) Exited() bool {
+	select {
+	case <-p.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// Done is closed when the process exits.
+func (p *Proc) Done() <-chan struct{} { return p.done }
+
+// Stop terminates the process group, escalating to SIGKILL after 5s.
+func (p *Proc) Stop() {
+	if p == nil || p.Exited() {
+		return
+	}
+	pgid := -p.cmd.Process.Pid
+	_ = syscall.Kill(pgid, syscall.SIGTERM)
+	select {
+	case <-p.done:
+	case <-time.After(5 * time.Second):
+		_ = syscall.Kill(pgid, syscall.SIGKILL)
+		<-p.done
+	}
+}
+
+// Tail returns the last n lines of the process log.
+func (p *Proc) Tail(n int) string {
+	b, _ := os.ReadFile(p.LogPath)
+	lines := bytes.Split(bytes.TrimSpace(b), []byte("\n"))
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return string(bytes.Join(lines, []byte("\n")))
+}
+
+// WaitTCP waits until addr accepts connections or the process dies.
+func (p *Proc) WaitTCP(ctx context.Context, addr string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if p.Exited() {
+			return fmt.Errorf("%s exited: %v\n%s", p.Name, p.err, p.Tail(15))
+		}
+		c, err := net.DialTimeout("tcp", addr, 300*time.Millisecond)
+		if err == nil {
+			c.Close()
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return fmt.Errorf("%s did not open %s within %s", p.Name, addr, timeout)
+}
+
+// WaitHTTP waits until url returns 200 or the process dies.
+func (p *Proc) WaitHTTP(ctx context.Context, url string, tick func()) error {
+	cl := &http.Client{Timeout: 2 * time.Second}
+	for {
+		if p.Exited() {
+			return fmt.Errorf("%s exited: %v\n%s", p.Name, p.err, p.Tail(25))
+		}
+		if resp, err := cl.Get(url); err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == 200 {
+				return nil
+			}
+		}
+		if tick != nil {
+			tick()
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+// FreePort returns a free loopback TCP port.
+func FreePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port, nil
+}

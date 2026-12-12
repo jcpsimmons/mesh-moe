@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	moev1 "github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1"
 	"github.com/jcpsimmons/mesh-moe/internal/model"
 	"github.com/jcpsimmons/mesh-moe/internal/scheduler"
 )
@@ -33,6 +34,7 @@ type Registry struct {
 	ids       map[string]string
 	providers map[model.Key][]string
 	hosted    map[string][]model.Key
+	status    map[string]*moev1.StatusResponse
 }
 
 func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *scheduler.Selector) *Registry {
@@ -40,6 +42,7 @@ func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *sche
 		Self: self, ModelID: modelID, Pool: pool, Selector: sel, Log: slog.Default(),
 		addrs: map[string]bool{}, ids: map[string]string{},
 		providers: map[model.Key][]string{}, hosted: map[string][]model.Key{},
+		status: map[string]*moev1.StatusResponse{},
 	}
 	for _, a := range bootstrap {
 		if a != "" && a != self {
@@ -109,6 +112,7 @@ func (r *Registry) probe(ctx context.Context, addrs []string) {
 			}
 			r.mu.Lock()
 			r.ids[a] = st.GetPeerId()
+			r.status[a] = st
 			r.hosted[a] = keys
 			for _, g := range st.GetKnownPeers() {
 				if g != r.Self && g != "" {
@@ -184,4 +188,15 @@ func (r *Registry) PeerID(addr string) string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.ids[addr]
+}
+
+// Statuses returns the latest advertisement of every live same-model peer.
+func (r *Registry) Statuses() map[string]*moev1.StatusResponse {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make(map[string]*moev1.StatusResponse, len(r.status))
+	for a, s := range r.status {
+		out[a] = s
+	}
+	return out
 }

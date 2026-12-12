@@ -16,6 +16,20 @@ type Config struct {
 	Node    NodeConfig    `mapstructure:"node" yaml:"node"`
 	Model   ModelConfig   `mapstructure:"model" yaml:"model"`
 	Runtime RuntimeConfig `mapstructure:"runtime" yaml:"runtime"`
+	GPU     GPUSection    `mapstructure:"gpu" yaml:"gpu"`
+}
+
+// GPUSection configures the real-model backend (llama.cpp on local + peer GPUs).
+type GPUSection struct {
+	Backend      string   `mapstructure:"backend" yaml:"backend"`             // synthetic | llama
+	ModelFile    string   `mapstructure:"model_file" yaml:"model_file"`       // GGUF; each node needs its own copy
+	LlamaBin     string   `mapstructure:"llama_bin" yaml:"llama_bin"`         // dir with ggml-rpc-server + llama-server
+	Role         string   `mapstructure:"role" yaml:"role"`                   // client | host | both
+	Placement    string   `mapstructure:"placement" yaml:"placement"`         // experts | layers
+	RemoteLayers int      `mapstructure:"remote_layers" yaml:"remote_layers"` // layers per peer GPU (0 = equal share)
+	CtxSize      int      `mapstructure:"ctx_size" yaml:"ctx_size"`
+	AllowPeers   []string `mapstructure:"allow_peers" yaml:"allow_peers"` // peer ids allowed to use this GPU
+	LlamaArgs    []string `mapstructure:"llama_args" yaml:"llama_args"`   // extra llama-server arguments
 }
 
 type NodeConfig struct {
@@ -76,6 +90,10 @@ func defaults() Config {
 			PrefetchLookaheadLayers: 2, PrefetchWorkers: 4,
 			ActivationCompression: "byte_split_zstd", AuditRate: 0.02, Hedge: true, HybridMaxRTTms: 10,
 			ClientObfuscation: ObfuscationConfig{OrthogonalSeedRotation: "per_session"},
+		},
+		GPU: GPUSection{
+			Backend: "synthetic", LlamaBin: filepath.Join(dd, "llama.cpp", "build", "bin"),
+			Role: "client", Placement: "experts", CtxSize: 16384,
 		},
 	}
 }

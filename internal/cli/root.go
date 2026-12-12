@@ -59,7 +59,7 @@ two-tier cache (WAN) or shipping hidden states to peers that host them (LAN).`,
 	peersCmd := &cobra.Command{Use: "peers", Short: "Inspect swarm peers"}
 	peersCmd.AddCommand(newPeersList(g))
 
-	root.AddCommand(newInit(g), newDaemon(g), newRun(g), cacheCmd, peersCmd, newBench(g))
+	root.AddCommand(newInit(g), newDaemon(g), newRun(g), cacheCmd, peersCmd, newBench(g), newID(g), newGraph(g))
 	return root
 }
 

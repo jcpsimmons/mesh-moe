@@ -10,6 +10,51 @@ service LocalControlService {
   rpc Generate(GenerateRequest) returns (stream GenerateEvent);
   rpc CacheStatus(CacheStatusRequest) returns (CacheStatusResponse);
   rpc ListPeers(ListPeersRequest) returns (ListPeersResponse);
+  rpc Topology(TopologyRequest) returns (TopologyResponse);
+}
+
+message TopologyRequest {}
+
+message TopologyNode {
+  string peer_id = 1;
+  string addr = 2;
+  string name = 3;      // hostname
+  bool self = 4;
+  string role = 5;      // client | gpu-host | expert-host
+  string gpu = 6;
+  string api = 7;
+  uint64 vram_total = 8;
+  uint64 vram_used = 9;
+  string holds = 10;    // e.g. "backbone + experts L0-19"
+  double rtt_ms = 11;
+  bool online = 12;
+}
+
+message TopologyEdge {
+  string from = 1;      // peer_id
+  string to = 2;
+  uint64 tx_bytes = 3;  // from -> to
+  uint64 rx_bytes = 4;  // to -> from
+  double tx_bps = 5;
+  double rx_bps = 6;
+  uint64 frames = 7;    // tunnel messages sent (≈ remote round trips)
+  uint32 conns = 8;
+  double rtt_ms = 9;
+}
+
+message TopologyResponse {
+  repeated TopologyNode nodes = 1;
+  repeated TopologyEdge edges = 2;
+  string model = 3;
+  string backend = 4;            // synthetic | llama
+  string placement = 5;          // experts | layers
+  uint32 n_layers = 6;
+  repeated string layer_owner = 7; // peer_id hosting each layer's experts
+  string state = 8;              // starting | staging | loading | ready | generating
+  string state_detail = 9;
+  double tokens_per_sec = 10;    // last generation
+  uint64 tokens_total = 11;
+  double prompt_per_sec = 12;
 }
 
 message GenerateRequest {
@@ -38,6 +83,9 @@ message GenerateStats {
   uint64 bytes_fetched = 7;
   uint64 prefetch_issued = 8;
   uint64 prefetch_useful = 9;
+  string backend = 10;               // synthetic | llama
+  double gen_tokens_per_sec = 11;    // llama backend: decode speed
+  double prompt_tokens_per_sec = 12; // llama backend: prefill speed
 }
 
 message CacheStatusRequest {

@@ -16,6 +16,42 @@ service SwarmInferenceService {
 
   // Health, RTT probe, and capability advertisement
   rpc NodeStatus(StatusRequest) returns (StatusResponse);
+
+  // GPU backend: byte pipe to this node's loopback ggml-rpc-server, carried
+  // over the peer mTLS channel (ggml RPC itself is unauthenticated).
+  rpc Tunnel(stream TunnelFrame) returns (stream TunnelFrame);
+
+  // GPU backend: ask a peer to stage tensors into its ggml RPC cache from its
+  // own copy of the model file, so they never cross the network.
+  rpc StageTensors(StageRequest) returns (StageResponse);
+}
+
+message TunnelFrame {
+  bytes data = 1;
+}
+
+message StageRequest {
+  string model_fingerprint = 1;
+  repeated string tensor_names = 2;
+}
+
+message StageResponse {
+  uint32 staged = 1;       // newly written cache entries
+  uint32 already = 2;      // entries that were already cached
+  uint64 bytes = 3;
+  uint32 elapsed_ms = 4;
+  string error = 5;
+}
+
+message GpuInfo {
+  string name = 1;          // "NVIDIA GeForce RTX 5090", "Apple M4 Max"
+  string api = 2;           // cuda | metal | cpu
+  uint64 vram_total = 3;
+  uint64 vram_used = 4;
+  bool rpc_ready = 5;       // a ggml-rpc-server is up behind Tunnel
+  string model_name = 6;
+  string model_fingerprint = 7;
+  string hostname = 8;
 }
 
 message ExpertCoordinate {
@@ -92,4 +128,5 @@ message StatusResponse {
   string model_id = 5;
   string listen_addr = 6;
   repeated string known_peers = 7; // gossip: addresses this node knows about
+  GpuInfo gpu = 8;
 }

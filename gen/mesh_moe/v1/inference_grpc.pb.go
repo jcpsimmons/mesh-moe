@@ -23,6 +23,8 @@ const (
 	SwarmInferenceService_FetchExpertWeights_FullMethodName = "/mesh_moe.v1.SwarmInferenceService/FetchExpertWeights"
 	SwarmInferenceService_HintPrefetch_FullMethodName       = "/mesh_moe.v1.SwarmInferenceService/HintPrefetch"
 	SwarmInferenceService_NodeStatus_FullMethodName         = "/mesh_moe.v1.SwarmInferenceService/NodeStatus"
+	SwarmInferenceService_Tunnel_FullMethodName             = "/mesh_moe.v1.SwarmInferenceService/Tunnel"
+	SwarmInferenceService_StageTensors_FullMethodName       = "/mesh_moe.v1.SwarmInferenceService/StageTensors"
 )
 
 // SwarmInferenceServiceClient is the client API for SwarmInferenceService service.
@@ -37,6 +39,12 @@ type SwarmInferenceServiceClient interface {
 	HintPrefetch(ctx context.Context, in *PrefetchHint, opts ...grpc.CallOption) (*PrefetchAck, error)
 	// Health, RTT probe, and capability advertisement
 	NodeStatus(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
+	// GPU backend: byte pipe to this node's loopback ggml-rpc-server, carried
+	// over the peer mTLS channel (ggml RPC itself is unauthenticated).
+	Tunnel(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TunnelFrame, TunnelFrame], error)
+	// GPU backend: ask a peer to stage tensors into its ggml RPC cache from its
+	// own copy of the model file, so they never cross the network.
+	StageTensors(ctx context.Context, in *StageRequest, opts ...grpc.CallOption) (*StageResponse, error)
 }
 
 type swarmInferenceServiceClient struct {
@@ -99,6 +107,29 @@ func (c *swarmInferenceServiceClient) NodeStatus(ctx context.Context, in *Status
 	return out, nil
 }
 
+func (c *swarmInferenceServiceClient) Tunnel(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TunnelFrame, TunnelFrame], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SwarmInferenceService_ServiceDesc.Streams[2], SwarmInferenceService_Tunnel_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[TunnelFrame, TunnelFrame]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SwarmInferenceService_TunnelClient = grpc.BidiStreamingClient[TunnelFrame, TunnelFrame]
+
+func (c *swarmInferenceServiceClient) StageTensors(ctx context.Context, in *StageRequest, opts ...grpc.CallOption) (*StageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StageResponse)
+	err := c.cc.Invoke(ctx, SwarmInferenceService_StageTensors_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SwarmInferenceServiceServer is the server API for SwarmInferenceService service.
 // All implementations must embed UnimplementedSwarmInferenceServiceServer
 // for forward compatibility.
@@ -111,6 +142,12 @@ type SwarmInferenceServiceServer interface {
 	HintPrefetch(context.Context, *PrefetchHint) (*PrefetchAck, error)
 	// Health, RTT probe, and capability advertisement
 	NodeStatus(context.Context, *StatusRequest) (*StatusResponse, error)
+	// GPU backend: byte pipe to this node's loopback ggml-rpc-server, carried
+	// over the peer mTLS channel (ggml RPC itself is unauthenticated).
+	Tunnel(grpc.BidiStreamingServer[TunnelFrame, TunnelFrame]) error
+	// GPU backend: ask a peer to stage tensors into its ggml RPC cache from its
+	// own copy of the model file, so they never cross the network.
+	StageTensors(context.Context, *StageRequest) (*StageResponse, error)
 	mustEmbedUnimplementedSwarmInferenceServiceServer()
 }
 
@@ -132,6 +169,12 @@ func (UnimplementedSwarmInferenceServiceServer) HintPrefetch(context.Context, *P
 }
 func (UnimplementedSwarmInferenceServiceServer) NodeStatus(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NodeStatus not implemented")
+}
+func (UnimplementedSwarmInferenceServiceServer) Tunnel(grpc.BidiStreamingServer[TunnelFrame, TunnelFrame]) error {
+	return status.Error(codes.Unimplemented, "method Tunnel not implemented")
+}
+func (UnimplementedSwarmInferenceServiceServer) StageTensors(context.Context, *StageRequest) (*StageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StageTensors not implemented")
 }
 func (UnimplementedSwarmInferenceServiceServer) mustEmbedUnimplementedSwarmInferenceServiceServer() {}
 func (UnimplementedSwarmInferenceServiceServer) testEmbeddedByValue()                               {}
@@ -208,6 +251,31 @@ func _SwarmInferenceService_NodeStatus_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SwarmInferenceService_Tunnel_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SwarmInferenceServiceServer).Tunnel(&grpc.GenericServerStream[TunnelFrame, TunnelFrame]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SwarmInferenceService_TunnelServer = grpc.BidiStreamingServer[TunnelFrame, TunnelFrame]
+
+func _SwarmInferenceService_StageTensors_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SwarmInferenceServiceServer).StageTensors(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SwarmInferenceService_StageTensors_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SwarmInferenceServiceServer).StageTensors(ctx, req.(*StageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SwarmInferenceService_ServiceDesc is the grpc.ServiceDesc for SwarmInferenceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -223,6 +291,10 @@ var SwarmInferenceService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "NodeStatus",
 			Handler:    _SwarmInferenceService_NodeStatus_Handler,
 		},
+		{
+			MethodName: "StageTensors",
+			Handler:    _SwarmInferenceService_StageTensors_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
@@ -235,6 +307,12 @@ var SwarmInferenceService_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "FetchExpertWeights",
 			Handler:       _SwarmInferenceService_FetchExpertWeights_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "Tunnel",
+			Handler:       _SwarmInferenceService_Tunnel_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "mesh_moe/v1/inference.proto",

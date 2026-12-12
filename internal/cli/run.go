@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strings"
 	"sync"
@@ -42,8 +43,10 @@ func newRun(g *globals) *cobra.Command {
                 run them --concurrency at a time; emits JSON lines. The per-prompt
                 execution mode is --exec-mode.
 
-Synthetic models have random weights: the output text is meaningless. What
-run demonstrates is the data path (cache hits, streamed bytes, remote calls).`,
+With --backend synthetic the weights are random, so the output text is
+meaningless: what run demonstrates is the data path (cache hits, streamed
+bytes, remote calls). With --backend llama it is a real model, and --mode
+is ignored: placement is fixed when the daemon starts.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cl, closeFn, err := g.control()
 			if err != nil {
@@ -126,6 +129,13 @@ func runOne(g *globals, cl moev1.LocalControlServiceClient, prompt, mode string,
 	}
 	s := res.Stats
 	tot := time.Duration(s.GetTotalUs()) * time.Microsecond
+	if s.GetBackend() == "llama" {
+		fmt.Fprintf(g.out, "\n\n-- %d prompt + %d gen tokens in %s · prefill %.1f tok/s · decode %.1f tok/s\n",
+			s.GetPromptTokens(), s.GetGeneratedTokens(), tot.Round(time.Millisecond), s.GetPromptTokensPerSec(), s.GetGenTokensPerSec())
+		fmt.Fprintf(g.out, "-- peer GPU traffic: %s over the mTLS tunnel in %d frames (%.1f per token)\n",
+			human(s.GetBytesFetched()), s.GetRemoteCalls(), float64(s.GetRemoteCalls())/math.Max(1, float64(s.GetGeneratedTokens())))
+		return nil
+	}
 	fmt.Fprintf(g.out, "\n\n-- %s | %d prompt + %d gen tokens in %s (%.1f tok/s)\n", mode, s.GetPromptTokens(), s.GetGeneratedTokens(), tot.Round(time.Millisecond),
 		float64(s.GetPromptTokens()+s.GetGeneratedTokens())/tot.Seconds())
 	hr := 0.0

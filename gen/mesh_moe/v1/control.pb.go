@@ -21,6 +21,414 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type TopologyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopologyRequest) Reset() {
+	*x = TopologyRequest{}
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopologyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopologyRequest) ProtoMessage() {}
+
+func (x *TopologyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopologyRequest.ProtoReflect.Descriptor instead.
+func (*TopologyRequest) Descriptor() ([]byte, []int) {
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{0}
+}
+
+type TopologyNode struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PeerId        string                 `protobuf:"bytes,1,opt,name=peer_id,json=peerId,proto3" json:"peer_id,omitempty"`
+	Addr          string                 `protobuf:"bytes,2,opt,name=addr,proto3" json:"addr,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"` // hostname
+	Self          bool                   `protobuf:"varint,4,opt,name=self,proto3" json:"self,omitempty"`
+	Role          string                 `protobuf:"bytes,5,opt,name=role,proto3" json:"role,omitempty"` // client | gpu-host | expert-host
+	Gpu           string                 `protobuf:"bytes,6,opt,name=gpu,proto3" json:"gpu,omitempty"`
+	Api           string                 `protobuf:"bytes,7,opt,name=api,proto3" json:"api,omitempty"`
+	VramTotal     uint64                 `protobuf:"varint,8,opt,name=vram_total,json=vramTotal,proto3" json:"vram_total,omitempty"`
+	VramUsed      uint64                 `protobuf:"varint,9,opt,name=vram_used,json=vramUsed,proto3" json:"vram_used,omitempty"`
+	Holds         string                 `protobuf:"bytes,10,opt,name=holds,proto3" json:"holds,omitempty"` // e.g. "backbone + experts L0-19"
+	RttMs         float64                `protobuf:"fixed64,11,opt,name=rtt_ms,json=rttMs,proto3" json:"rtt_ms,omitempty"`
+	Online        bool                   `protobuf:"varint,12,opt,name=online,proto3" json:"online,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopologyNode) Reset() {
+	*x = TopologyNode{}
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopologyNode) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopologyNode) ProtoMessage() {}
+
+func (x *TopologyNode) ProtoReflect() protoreflect.Message {
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopologyNode.ProtoReflect.Descriptor instead.
+func (*TopologyNode) Descriptor() ([]byte, []int) {
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TopologyNode) GetPeerId() string {
+	if x != nil {
+		return x.PeerId
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetAddr() string {
+	if x != nil {
+		return x.Addr
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetSelf() bool {
+	if x != nil {
+		return x.Self
+	}
+	return false
+}
+
+func (x *TopologyNode) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetGpu() string {
+	if x != nil {
+		return x.Gpu
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetApi() string {
+	if x != nil {
+		return x.Api
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetVramTotal() uint64 {
+	if x != nil {
+		return x.VramTotal
+	}
+	return 0
+}
+
+func (x *TopologyNode) GetVramUsed() uint64 {
+	if x != nil {
+		return x.VramUsed
+	}
+	return 0
+}
+
+func (x *TopologyNode) GetHolds() string {
+	if x != nil {
+		return x.Holds
+	}
+	return ""
+}
+
+func (x *TopologyNode) GetRttMs() float64 {
+	if x != nil {
+		return x.RttMs
+	}
+	return 0
+}
+
+func (x *TopologyNode) GetOnline() bool {
+	if x != nil {
+		return x.Online
+	}
+	return false
+}
+
+type TopologyEdge struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	From          string                 `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"` // peer_id
+	To            string                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	TxBytes       uint64                 `protobuf:"varint,3,opt,name=tx_bytes,json=txBytes,proto3" json:"tx_bytes,omitempty"` // from -> to
+	RxBytes       uint64                 `protobuf:"varint,4,opt,name=rx_bytes,json=rxBytes,proto3" json:"rx_bytes,omitempty"` // to -> from
+	TxBps         float64                `protobuf:"fixed64,5,opt,name=tx_bps,json=txBps,proto3" json:"tx_bps,omitempty"`
+	RxBps         float64                `protobuf:"fixed64,6,opt,name=rx_bps,json=rxBps,proto3" json:"rx_bps,omitempty"`
+	Frames        uint64                 `protobuf:"varint,7,opt,name=frames,proto3" json:"frames,omitempty"` // tunnel messages sent (≈ remote round trips)
+	Conns         uint32                 `protobuf:"varint,8,opt,name=conns,proto3" json:"conns,omitempty"`
+	RttMs         float64                `protobuf:"fixed64,9,opt,name=rtt_ms,json=rttMs,proto3" json:"rtt_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopologyEdge) Reset() {
+	*x = TopologyEdge{}
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopologyEdge) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopologyEdge) ProtoMessage() {}
+
+func (x *TopologyEdge) ProtoReflect() protoreflect.Message {
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopologyEdge.ProtoReflect.Descriptor instead.
+func (*TopologyEdge) Descriptor() ([]byte, []int) {
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TopologyEdge) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *TopologyEdge) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+func (x *TopologyEdge) GetTxBytes() uint64 {
+	if x != nil {
+		return x.TxBytes
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetRxBytes() uint64 {
+	if x != nil {
+		return x.RxBytes
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetTxBps() float64 {
+	if x != nil {
+		return x.TxBps
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetRxBps() float64 {
+	if x != nil {
+		return x.RxBps
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetFrames() uint64 {
+	if x != nil {
+		return x.Frames
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetConns() uint32 {
+	if x != nil {
+		return x.Conns
+	}
+	return 0
+}
+
+func (x *TopologyEdge) GetRttMs() float64 {
+	if x != nil {
+		return x.RttMs
+	}
+	return 0
+}
+
+type TopologyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Nodes         []*TopologyNode        `protobuf:"bytes,1,rep,name=nodes,proto3" json:"nodes,omitempty"`
+	Edges         []*TopologyEdge        `protobuf:"bytes,2,rep,name=edges,proto3" json:"edges,omitempty"`
+	Model         string                 `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	Backend       string                 `protobuf:"bytes,4,opt,name=backend,proto3" json:"backend,omitempty"`     // synthetic | llama
+	Placement     string                 `protobuf:"bytes,5,opt,name=placement,proto3" json:"placement,omitempty"` // experts | layers
+	NLayers       uint32                 `protobuf:"varint,6,opt,name=n_layers,json=nLayers,proto3" json:"n_layers,omitempty"`
+	LayerOwner    []string               `protobuf:"bytes,7,rep,name=layer_owner,json=layerOwner,proto3" json:"layer_owner,omitempty"` // peer_id hosting each layer's experts
+	State         string                 `protobuf:"bytes,8,opt,name=state,proto3" json:"state,omitempty"`                             // starting | staging | loading | ready | generating
+	StateDetail   string                 `protobuf:"bytes,9,opt,name=state_detail,json=stateDetail,proto3" json:"state_detail,omitempty"`
+	TokensPerSec  float64                `protobuf:"fixed64,10,opt,name=tokens_per_sec,json=tokensPerSec,proto3" json:"tokens_per_sec,omitempty"` // last generation
+	TokensTotal   uint64                 `protobuf:"varint,11,opt,name=tokens_total,json=tokensTotal,proto3" json:"tokens_total,omitempty"`
+	PromptPerSec  float64                `protobuf:"fixed64,12,opt,name=prompt_per_sec,json=promptPerSec,proto3" json:"prompt_per_sec,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopologyResponse) Reset() {
+	*x = TopologyResponse{}
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopologyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopologyResponse) ProtoMessage() {}
+
+func (x *TopologyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopologyResponse.ProtoReflect.Descriptor instead.
+func (*TopologyResponse) Descriptor() ([]byte, []int) {
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TopologyResponse) GetNodes() []*TopologyNode {
+	if x != nil {
+		return x.Nodes
+	}
+	return nil
+}
+
+func (x *TopologyResponse) GetEdges() []*TopologyEdge {
+	if x != nil {
+		return x.Edges
+	}
+	return nil
+}
+
+func (x *TopologyResponse) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *TopologyResponse) GetBackend() string {
+	if x != nil {
+		return x.Backend
+	}
+	return ""
+}
+
+func (x *TopologyResponse) GetPlacement() string {
+	if x != nil {
+		return x.Placement
+	}
+	return ""
+}
+
+func (x *TopologyResponse) GetNLayers() uint32 {
+	if x != nil {
+		return x.NLayers
+	}
+	return 0
+}
+
+func (x *TopologyResponse) GetLayerOwner() []string {
+	if x != nil {
+		return x.LayerOwner
+	}
+	return nil
+}
+
+func (x *TopologyResponse) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *TopologyResponse) GetStateDetail() string {
+	if x != nil {
+		return x.StateDetail
+	}
+	return ""
+}
+
+func (x *TopologyResponse) GetTokensPerSec() float64 {
+	if x != nil {
+		return x.TokensPerSec
+	}
+	return 0
+}
+
+func (x *TopologyResponse) GetTokensTotal() uint64 {
+	if x != nil {
+		return x.TokensTotal
+	}
+	return 0
+}
+
+func (x *TopologyResponse) GetPromptPerSec() float64 {
+	if x != nil {
+		return x.PromptPerSec
+	}
+	return 0
+}
+
 type GenerateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Prompt        string                 `protobuf:"bytes,1,opt,name=prompt,proto3" json:"prompt,omitempty"`
@@ -34,7 +442,7 @@ type GenerateRequest struct {
 
 func (x *GenerateRequest) Reset() {
 	*x = GenerateRequest{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[0]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -46,7 +454,7 @@ func (x *GenerateRequest) String() string {
 func (*GenerateRequest) ProtoMessage() {}
 
 func (x *GenerateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[0]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -59,7 +467,7 @@ func (x *GenerateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateRequest.ProtoReflect.Descriptor instead.
 func (*GenerateRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{0}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GenerateRequest) GetPrompt() string {
@@ -110,7 +518,7 @@ type GenerateEvent struct {
 
 func (x *GenerateEvent) Reset() {
 	*x = GenerateEvent{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[1]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -122,7 +530,7 @@ func (x *GenerateEvent) String() string {
 func (*GenerateEvent) ProtoMessage() {}
 
 func (x *GenerateEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[1]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -135,7 +543,7 @@ func (x *GenerateEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateEvent.ProtoReflect.Descriptor instead.
 func (*GenerateEvent) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{1}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GenerateEvent) GetTokenId() uint32 {
@@ -174,23 +582,26 @@ func (x *GenerateEvent) GetStats() *GenerateStats {
 }
 
 type GenerateStats struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	PromptTokens    uint32                 `protobuf:"varint,1,opt,name=prompt_tokens,json=promptTokens,proto3" json:"prompt_tokens,omitempty"`
-	GeneratedTokens uint32                 `protobuf:"varint,2,opt,name=generated_tokens,json=generatedTokens,proto3" json:"generated_tokens,omitempty"`
-	TotalUs         uint64                 `protobuf:"varint,3,opt,name=total_us,json=totalUs,proto3" json:"total_us,omitempty"`
-	CacheHits       uint64                 `protobuf:"varint,4,opt,name=cache_hits,json=cacheHits,proto3" json:"cache_hits,omitempty"`
-	CacheMisses     uint64                 `protobuf:"varint,5,opt,name=cache_misses,json=cacheMisses,proto3" json:"cache_misses,omitempty"`
-	RemoteCalls     uint64                 `protobuf:"varint,6,opt,name=remote_calls,json=remoteCalls,proto3" json:"remote_calls,omitempty"`
-	BytesFetched    uint64                 `protobuf:"varint,7,opt,name=bytes_fetched,json=bytesFetched,proto3" json:"bytes_fetched,omitempty"`
-	PrefetchIssued  uint64                 `protobuf:"varint,8,opt,name=prefetch_issued,json=prefetchIssued,proto3" json:"prefetch_issued,omitempty"`
-	PrefetchUseful  uint64                 `protobuf:"varint,9,opt,name=prefetch_useful,json=prefetchUseful,proto3" json:"prefetch_useful,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	PromptTokens       uint32                 `protobuf:"varint,1,opt,name=prompt_tokens,json=promptTokens,proto3" json:"prompt_tokens,omitempty"`
+	GeneratedTokens    uint32                 `protobuf:"varint,2,opt,name=generated_tokens,json=generatedTokens,proto3" json:"generated_tokens,omitempty"`
+	TotalUs            uint64                 `protobuf:"varint,3,opt,name=total_us,json=totalUs,proto3" json:"total_us,omitempty"`
+	CacheHits          uint64                 `protobuf:"varint,4,opt,name=cache_hits,json=cacheHits,proto3" json:"cache_hits,omitempty"`
+	CacheMisses        uint64                 `protobuf:"varint,5,opt,name=cache_misses,json=cacheMisses,proto3" json:"cache_misses,omitempty"`
+	RemoteCalls        uint64                 `protobuf:"varint,6,opt,name=remote_calls,json=remoteCalls,proto3" json:"remote_calls,omitempty"`
+	BytesFetched       uint64                 `protobuf:"varint,7,opt,name=bytes_fetched,json=bytesFetched,proto3" json:"bytes_fetched,omitempty"`
+	PrefetchIssued     uint64                 `protobuf:"varint,8,opt,name=prefetch_issued,json=prefetchIssued,proto3" json:"prefetch_issued,omitempty"`
+	PrefetchUseful     uint64                 `protobuf:"varint,9,opt,name=prefetch_useful,json=prefetchUseful,proto3" json:"prefetch_useful,omitempty"`
+	Backend            string                 `protobuf:"bytes,10,opt,name=backend,proto3" json:"backend,omitempty"`                                                       // synthetic | llama
+	GenTokensPerSec    float64                `protobuf:"fixed64,11,opt,name=gen_tokens_per_sec,json=genTokensPerSec,proto3" json:"gen_tokens_per_sec,omitempty"`          // llama backend: decode speed
+	PromptTokensPerSec float64                `protobuf:"fixed64,12,opt,name=prompt_tokens_per_sec,json=promptTokensPerSec,proto3" json:"prompt_tokens_per_sec,omitempty"` // llama backend: prefill speed
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GenerateStats) Reset() {
 	*x = GenerateStats{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[2]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -202,7 +613,7 @@ func (x *GenerateStats) String() string {
 func (*GenerateStats) ProtoMessage() {}
 
 func (x *GenerateStats) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[2]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -215,7 +626,7 @@ func (x *GenerateStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateStats.ProtoReflect.Descriptor instead.
 func (*GenerateStats) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{2}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GenerateStats) GetPromptTokens() uint32 {
@@ -281,6 +692,27 @@ func (x *GenerateStats) GetPrefetchUseful() uint64 {
 	return 0
 }
 
+func (x *GenerateStats) GetBackend() string {
+	if x != nil {
+		return x.Backend
+	}
+	return ""
+}
+
+func (x *GenerateStats) GetGenTokensPerSec() float64 {
+	if x != nil {
+		return x.GenTokensPerSec
+	}
+	return 0
+}
+
+func (x *GenerateStats) GetPromptTokensPerSec() float64 {
+	if x != nil {
+		return x.PromptTokensPerSec
+	}
+	return 0
+}
+
 type CacheStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Layer         int32                  `protobuf:"varint,1,opt,name=layer,proto3" json:"layer,omitempty"` // -1 = all
@@ -291,7 +723,7 @@ type CacheStatusRequest struct {
 
 func (x *CacheStatusRequest) Reset() {
 	*x = CacheStatusRequest{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[3]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -303,7 +735,7 @@ func (x *CacheStatusRequest) String() string {
 func (*CacheStatusRequest) ProtoMessage() {}
 
 func (x *CacheStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[3]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -316,7 +748,7 @@ func (x *CacheStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheStatusRequest.ProtoReflect.Descriptor instead.
 func (*CacheStatusRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{3}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CacheStatusRequest) GetLayer() int32 {
@@ -345,7 +777,7 @@ type ExpertHeat struct {
 
 func (x *ExpertHeat) Reset() {
 	*x = ExpertHeat{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[4]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -357,7 +789,7 @@ func (x *ExpertHeat) String() string {
 func (*ExpertHeat) ProtoMessage() {}
 
 func (x *ExpertHeat) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[4]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -370,7 +802,7 @@ func (x *ExpertHeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpertHeat.ProtoReflect.Descriptor instead.
 func (*ExpertHeat) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{4}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ExpertHeat) GetLayerId() uint32 {
@@ -426,7 +858,7 @@ type CacheStatusResponse struct {
 
 func (x *CacheStatusResponse) Reset() {
 	*x = CacheStatusResponse{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -438,7 +870,7 @@ func (x *CacheStatusResponse) String() string {
 func (*CacheStatusResponse) ProtoMessage() {}
 
 func (x *CacheStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[5]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -451,7 +883,7 @@ func (x *CacheStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheStatusResponse.ProtoReflect.Descriptor instead.
 func (*CacheStatusResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{5}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CacheStatusResponse) GetHits() uint64 {
@@ -582,7 +1014,7 @@ type ListPeersRequest struct {
 
 func (x *ListPeersRequest) Reset() {
 	*x = ListPeersRequest{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -594,7 +1026,7 @@ func (x *ListPeersRequest) String() string {
 func (*ListPeersRequest) ProtoMessage() {}
 
 func (x *ListPeersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[6]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -607,7 +1039,7 @@ func (x *ListPeersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeersRequest.ProtoReflect.Descriptor instead.
 func (*ListPeersRequest) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{6}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListPeersRequest) GetSort() string {
@@ -635,7 +1067,7 @@ type PeerInfo struct {
 
 func (x *PeerInfo) Reset() {
 	*x = PeerInfo{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -647,7 +1079,7 @@ func (x *PeerInfo) String() string {
 func (*PeerInfo) ProtoMessage() {}
 
 func (x *PeerInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[7]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -660,7 +1092,7 @@ func (x *PeerInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerInfo.ProtoReflect.Descriptor instead.
 func (*PeerInfo) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{7}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PeerInfo) GetPeerId() string {
@@ -742,7 +1174,7 @@ type ListPeersResponse struct {
 
 func (x *ListPeersResponse) Reset() {
 	*x = ListPeersResponse{}
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -754,7 +1186,7 @@ func (x *ListPeersResponse) String() string {
 func (*ListPeersResponse) ProtoMessage() {}
 
 func (x *ListPeersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mesh_moe_v1_control_proto_msgTypes[8]
+	mi := &file_mesh_moe_v1_control_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -767,7 +1199,7 @@ func (x *ListPeersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPeersResponse.ProtoReflect.Descriptor instead.
 func (*ListPeersResponse) Descriptor() ([]byte, []int) {
-	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{8}
+	return file_mesh_moe_v1_control_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListPeersResponse) GetPeers() []*PeerInfo {
@@ -781,7 +1213,48 @@ var File_mesh_moe_v1_control_proto protoreflect.FileDescriptor
 
 const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"\n" +
-	"\x19mesh_moe/v1/control.proto\x12\vmesh_moe.v1\"\xa2\x01\n" +
+	"\x19mesh_moe/v1/control.proto\x12\vmesh_moe.v1\"\x11\n" +
+	"\x0fTopologyRequest\"\x9c\x02\n" +
+	"\fTopologyNode\x12\x17\n" +
+	"\apeer_id\x18\x01 \x01(\tR\x06peerId\x12\x12\n" +
+	"\x04addr\x18\x02 \x01(\tR\x04addr\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04self\x18\x04 \x01(\bR\x04self\x12\x12\n" +
+	"\x04role\x18\x05 \x01(\tR\x04role\x12\x10\n" +
+	"\x03gpu\x18\x06 \x01(\tR\x03gpu\x12\x10\n" +
+	"\x03api\x18\a \x01(\tR\x03api\x12\x1d\n" +
+	"\n" +
+	"vram_total\x18\b \x01(\x04R\tvramTotal\x12\x1b\n" +
+	"\tvram_used\x18\t \x01(\x04R\bvramUsed\x12\x14\n" +
+	"\x05holds\x18\n" +
+	" \x01(\tR\x05holds\x12\x15\n" +
+	"\x06rtt_ms\x18\v \x01(\x01R\x05rttMs\x12\x16\n" +
+	"\x06online\x18\f \x01(\bR\x06online\"\xdb\x01\n" +
+	"\fTopologyEdge\x12\x12\n" +
+	"\x04from\x18\x01 \x01(\tR\x04from\x12\x0e\n" +
+	"\x02to\x18\x02 \x01(\tR\x02to\x12\x19\n" +
+	"\btx_bytes\x18\x03 \x01(\x04R\atxBytes\x12\x19\n" +
+	"\brx_bytes\x18\x04 \x01(\x04R\arxBytes\x12\x15\n" +
+	"\x06tx_bps\x18\x05 \x01(\x01R\x05txBps\x12\x15\n" +
+	"\x06rx_bps\x18\x06 \x01(\x01R\x05rxBps\x12\x16\n" +
+	"\x06frames\x18\a \x01(\x04R\x06frames\x12\x14\n" +
+	"\x05conns\x18\b \x01(\rR\x05conns\x12\x15\n" +
+	"\x06rtt_ms\x18\t \x01(\x01R\x05rttMs\"\xa6\x03\n" +
+	"\x10TopologyResponse\x12/\n" +
+	"\x05nodes\x18\x01 \x03(\v2\x19.mesh_moe.v1.TopologyNodeR\x05nodes\x12/\n" +
+	"\x05edges\x18\x02 \x03(\v2\x19.mesh_moe.v1.TopologyEdgeR\x05edges\x12\x14\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\x12\x18\n" +
+	"\abackend\x18\x04 \x01(\tR\abackend\x12\x1c\n" +
+	"\tplacement\x18\x05 \x01(\tR\tplacement\x12\x19\n" +
+	"\bn_layers\x18\x06 \x01(\rR\anLayers\x12\x1f\n" +
+	"\vlayer_owner\x18\a \x03(\tR\n" +
+	"layerOwner\x12\x14\n" +
+	"\x05state\x18\b \x01(\tR\x05state\x12!\n" +
+	"\fstate_detail\x18\t \x01(\tR\vstateDetail\x12$\n" +
+	"\x0etokens_per_sec\x18\n" +
+	" \x01(\x01R\ftokensPerSec\x12!\n" +
+	"\ftokens_total\x18\v \x01(\x04R\vtokensTotal\x12$\n" +
+	"\x0eprompt_per_sec\x18\f \x01(\x01R\fpromptPerSec\"\xa2\x01\n" +
 	"\x0fGenerateRequest\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x1d\n" +
@@ -795,7 +1268,7 @@ const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12&\n" +
 	"\x0fstep_latency_us\x18\x03 \x01(\rR\rstepLatencyUs\x12\x12\n" +
 	"\x04done\x18\x04 \x01(\bR\x04done\x120\n" +
-	"\x05stats\x18\x05 \x01(\v2\x1a.mesh_moe.v1.GenerateStatsR\x05stats\"\xd6\x02\n" +
+	"\x05stats\x18\x05 \x01(\v2\x1a.mesh_moe.v1.GenerateStatsR\x05stats\"\xd0\x03\n" +
 	"\rGenerateStats\x12#\n" +
 	"\rprompt_tokens\x18\x01 \x01(\rR\fpromptTokens\x12)\n" +
 	"\x10generated_tokens\x18\x02 \x01(\rR\x0fgeneratedTokens\x12\x19\n" +
@@ -806,7 +1279,11 @@ const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"\fremote_calls\x18\x06 \x01(\x04R\vremoteCalls\x12#\n" +
 	"\rbytes_fetched\x18\a \x01(\x04R\fbytesFetched\x12'\n" +
 	"\x0fprefetch_issued\x18\b \x01(\x04R\x0eprefetchIssued\x12'\n" +
-	"\x0fprefetch_useful\x18\t \x01(\x04R\x0eprefetchUseful\"<\n" +
+	"\x0fprefetch_useful\x18\t \x01(\x04R\x0eprefetchUseful\x12\x18\n" +
+	"\abackend\x18\n" +
+	" \x01(\tR\abackend\x12+\n" +
+	"\x12gen_tokens_per_sec\x18\v \x01(\x01R\x0fgenTokensPerSec\x121\n" +
+	"\x15prompt_tokens_per_sec\x18\f \x01(\x01R\x12promptTokensPerSec\"<\n" +
 	"\x12CacheStatusRequest\x12\x14\n" +
 	"\x05layer\x18\x01 \x01(\x05R\x05layer\x12\x10\n" +
 	"\x03top\x18\x02 \x01(\rR\x03top\"l\n" +
@@ -855,11 +1332,12 @@ const file_mesh_moe_v1_control_proto_rawDesc = "" +
 	"\raudits_failed\x18\n" +
 	" \x01(\x04R\fauditsFailed\"@\n" +
 	"\x11ListPeersResponse\x12+\n" +
-	"\x05peers\x18\x01 \x03(\v2\x15.mesh_moe.v1.PeerInfoR\x05peers2\xfb\x01\n" +
+	"\x05peers\x18\x01 \x03(\v2\x15.mesh_moe.v1.PeerInfoR\x05peers2\xc4\x02\n" +
 	"\x13LocalControlService\x12F\n" +
 	"\bGenerate\x12\x1c.mesh_moe.v1.GenerateRequest\x1a\x1a.mesh_moe.v1.GenerateEvent0\x01\x12P\n" +
 	"\vCacheStatus\x12\x1f.mesh_moe.v1.CacheStatusRequest\x1a .mesh_moe.v1.CacheStatusResponse\x12J\n" +
-	"\tListPeers\x12\x1d.mesh_moe.v1.ListPeersRequest\x1a\x1e.mesh_moe.v1.ListPeersResponseB6Z4github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1b\x06proto3"
+	"\tListPeers\x12\x1d.mesh_moe.v1.ListPeersRequest\x1a\x1e.mesh_moe.v1.ListPeersResponse\x12G\n" +
+	"\bTopology\x12\x1c.mesh_moe.v1.TopologyRequest\x1a\x1d.mesh_moe.v1.TopologyResponseB6Z4github.com/jcpsimmons/mesh-moe/gen/mesh_moe/v1;moev1b\x06proto3"
 
 var (
 	file_mesh_moe_v1_control_proto_rawDescOnce sync.Once
@@ -873,33 +1351,41 @@ func file_mesh_moe_v1_control_proto_rawDescGZIP() []byte {
 	return file_mesh_moe_v1_control_proto_rawDescData
 }
 
-var file_mesh_moe_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_mesh_moe_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_mesh_moe_v1_control_proto_goTypes = []any{
-	(*GenerateRequest)(nil),     // 0: mesh_moe.v1.GenerateRequest
-	(*GenerateEvent)(nil),       // 1: mesh_moe.v1.GenerateEvent
-	(*GenerateStats)(nil),       // 2: mesh_moe.v1.GenerateStats
-	(*CacheStatusRequest)(nil),  // 3: mesh_moe.v1.CacheStatusRequest
-	(*ExpertHeat)(nil),          // 4: mesh_moe.v1.ExpertHeat
-	(*CacheStatusResponse)(nil), // 5: mesh_moe.v1.CacheStatusResponse
-	(*ListPeersRequest)(nil),    // 6: mesh_moe.v1.ListPeersRequest
-	(*PeerInfo)(nil),            // 7: mesh_moe.v1.PeerInfo
-	(*ListPeersResponse)(nil),   // 8: mesh_moe.v1.ListPeersResponse
+	(*TopologyRequest)(nil),     // 0: mesh_moe.v1.TopologyRequest
+	(*TopologyNode)(nil),        // 1: mesh_moe.v1.TopologyNode
+	(*TopologyEdge)(nil),        // 2: mesh_moe.v1.TopologyEdge
+	(*TopologyResponse)(nil),    // 3: mesh_moe.v1.TopologyResponse
+	(*GenerateRequest)(nil),     // 4: mesh_moe.v1.GenerateRequest
+	(*GenerateEvent)(nil),       // 5: mesh_moe.v1.GenerateEvent
+	(*GenerateStats)(nil),       // 6: mesh_moe.v1.GenerateStats
+	(*CacheStatusRequest)(nil),  // 7: mesh_moe.v1.CacheStatusRequest
+	(*ExpertHeat)(nil),          // 8: mesh_moe.v1.ExpertHeat
+	(*CacheStatusResponse)(nil), // 9: mesh_moe.v1.CacheStatusResponse
+	(*ListPeersRequest)(nil),    // 10: mesh_moe.v1.ListPeersRequest
+	(*PeerInfo)(nil),            // 11: mesh_moe.v1.PeerInfo
+	(*ListPeersResponse)(nil),   // 12: mesh_moe.v1.ListPeersResponse
 }
 var file_mesh_moe_v1_control_proto_depIdxs = []int32{
-	2, // 0: mesh_moe.v1.GenerateEvent.stats:type_name -> mesh_moe.v1.GenerateStats
-	4, // 1: mesh_moe.v1.CacheStatusResponse.top_experts:type_name -> mesh_moe.v1.ExpertHeat
-	7, // 2: mesh_moe.v1.ListPeersResponse.peers:type_name -> mesh_moe.v1.PeerInfo
-	0, // 3: mesh_moe.v1.LocalControlService.Generate:input_type -> mesh_moe.v1.GenerateRequest
-	3, // 4: mesh_moe.v1.LocalControlService.CacheStatus:input_type -> mesh_moe.v1.CacheStatusRequest
-	6, // 5: mesh_moe.v1.LocalControlService.ListPeers:input_type -> mesh_moe.v1.ListPeersRequest
-	1, // 6: mesh_moe.v1.LocalControlService.Generate:output_type -> mesh_moe.v1.GenerateEvent
-	5, // 7: mesh_moe.v1.LocalControlService.CacheStatus:output_type -> mesh_moe.v1.CacheStatusResponse
-	8, // 8: mesh_moe.v1.LocalControlService.ListPeers:output_type -> mesh_moe.v1.ListPeersResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	1,  // 0: mesh_moe.v1.TopologyResponse.nodes:type_name -> mesh_moe.v1.TopologyNode
+	2,  // 1: mesh_moe.v1.TopologyResponse.edges:type_name -> mesh_moe.v1.TopologyEdge
+	6,  // 2: mesh_moe.v1.GenerateEvent.stats:type_name -> mesh_moe.v1.GenerateStats
+	8,  // 3: mesh_moe.v1.CacheStatusResponse.top_experts:type_name -> mesh_moe.v1.ExpertHeat
+	11, // 4: mesh_moe.v1.ListPeersResponse.peers:type_name -> mesh_moe.v1.PeerInfo
+	4,  // 5: mesh_moe.v1.LocalControlService.Generate:input_type -> mesh_moe.v1.GenerateRequest
+	7,  // 6: mesh_moe.v1.LocalControlService.CacheStatus:input_type -> mesh_moe.v1.CacheStatusRequest
+	10, // 7: mesh_moe.v1.LocalControlService.ListPeers:input_type -> mesh_moe.v1.ListPeersRequest
+	0,  // 8: mesh_moe.v1.LocalControlService.Topology:input_type -> mesh_moe.v1.TopologyRequest
+	5,  // 9: mesh_moe.v1.LocalControlService.Generate:output_type -> mesh_moe.v1.GenerateEvent
+	9,  // 10: mesh_moe.v1.LocalControlService.CacheStatus:output_type -> mesh_moe.v1.CacheStatusResponse
+	12, // 11: mesh_moe.v1.LocalControlService.ListPeers:output_type -> mesh_moe.v1.ListPeersResponse
+	3,  // 12: mesh_moe.v1.LocalControlService.Topology:output_type -> mesh_moe.v1.TopologyResponse
+	9,  // [9:13] is the sub-list for method output_type
+	5,  // [5:9] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_mesh_moe_v1_control_proto_init() }
@@ -913,7 +1399,7 @@ func file_mesh_moe_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mesh_moe_v1_control_proto_rawDesc), len(file_mesh_moe_v1_control_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -42,6 +42,15 @@ type Server struct {
 	// to show verification blacklisting a bad peer.
 	Tamper bool
 
+	// ModelID overrides M.ModelID (GPU backend has no synthetic manifest).
+	ModelID string
+	// GPU backend hooks; nil on synthetic nodes.
+	GPU          func() *moev1.GpuInfo
+	TunnelTarget func() string // loopback ggml-rpc-server address, "" if not ready
+	Stage        func(context.Context, *moev1.StageRequest) *moev1.StageResponse
+	TunnelStats  func(peerID string) *TunnelCounters // per calling peer
+	TunnelAllow  func(peerID string) bool            // nil = any authenticated peer
+
 	hosted   map[model.Key]bool
 	inflight atomic.Int32
 }
@@ -54,6 +63,16 @@ func (s *Server) Init() {
 	if s.Log == nil {
 		s.Log = slog.Default()
 	}
+}
+
+func (s *Server) modelID() string {
+	if s.ModelID != "" {
+		return s.ModelID
+	}
+	if s.M != nil {
+		return s.M.ModelID
+	}
+	return ""
 }
 
 func coordKey(c *moev1.ExpertCoordinate) model.Key {
@@ -78,6 +97,9 @@ func (s *Server) loadWeights(ctx context.Context, k model.Key, prefetch bool) (*
 }
 
 func (s *Server) FetchExpertWeights(req *moev1.WeightFetchRequest, stream moev1.SwarmInferenceService_FetchExpertWeightsServer) error {
+	if s.M == nil {
+		return errNoShards
+	}
 	s.inflight.Add(1)
 	defer s.inflight.Add(-1)
 	if req.GetModelId() != s.M.ModelID {
@@ -121,6 +143,9 @@ func (s *Server) FetchExpertWeights(req *moev1.WeightFetchRequest, stream moev1.
 }
 
 func (s *Server) ExecuteExperts(stream moev1.SwarmInferenceService_ExecuteExpertsServer) error {
+	if s.M == nil {
+		return errNoShards
+	}
 	ctx := stream.Context()
 	for {
 		req, err := stream.Recv()
@@ -181,6 +206,9 @@ func (s *Server) execOne(ctx context.Context, req *moev1.ExpertExecRequest) *moe
 }
 
 func (s *Server) HintPrefetch(ctx context.Context, h *moev1.PrefetchHint) (*moev1.PrefetchAck, error) {
+	if s.M == nil {
+		return &moev1.PrefetchAck{}, nil
+	}
 	ack := &moev1.PrefetchAck{}
 	for _, c := range h.GetPredictedExperts() {
 		k := coordKey(c)
@@ -205,7 +233,10 @@ func (s *Server) NodeStatus(ctx context.Context, req *moev1.StatusRequest) (*moe
 	}
 	r := &moev1.StatusResponse{
 		PeerId: s.PeerID, QueueDepth: uint32(max(0, s.inflight.Load())),
-		AvailableUploadMbps: s.UploadMbps, ModelId: s.M.ModelID, ListenAddr: s.ListenAddr,
+		AvailableUploadMbps: s.UploadMbps, ModelId: s.modelID(), ListenAddr: s.ListenAddr,
+	}
+	if s.GPU != nil {
+		r.Gpu = s.GPU()
 	}
 	for _, k := range s.Hosted {
 		r.HostedExperts = append(r.HostedExperts, &moev1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat})

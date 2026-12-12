@@ -2,6 +2,8 @@ package node
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"sort"
 	"strings"
@@ -88,5 +90,42 @@ func (c *ControlServer) ListPeers(_ context.Context, req *moev1.ListPeersRequest
 			return b == 0 || a < b
 		})
 	}
+	return r, nil
+}
+
+// Topology describes the synthetic swarm for `mesh-moe graph`. Weight
+// streaming and remote exec go over unary/streaming RPCs, not tunnels, so
+// edges carry observed bandwidth rather than live byte counters.
+func (c *ControlServer) Topology(context.Context, *moev1.TopologyRequest) (*moev1.TopologyResponse, error) {
+	n := c.N
+	r := &moev1.TopologyResponse{Model: n.M.ModelID, Backend: "synthetic", Placement: "experts", NLayers: uint32(n.M.NumLayers), State: "ready"}
+	selfID := "self"
+	r.Nodes = append(r.Nodes, &moev1.TopologyNode{PeerId: selfID, Name: "this node", Self: true, Role: "client",
+		Gpu: "pure-Go reference engine", Api: "cpu", Online: true,
+		Holds:     fmt.Sprintf("backbone + %d local experts", len(n.Local)),
+		VramTotal: n.Cache.Stats().HotCap, VramUsed: n.Cache.Stats().HotBytes})
+	owner := make([]string, n.M.NumLayers)
+	for _, p := range n.Sel.Snapshot() {
+		hosted := n.Reg.Hosted(p.Addr)
+		id := p.ID
+		if id == "" {
+			id = n.Reg.PeerID(p.Addr)
+		}
+		r.Nodes = append(r.Nodes, &moev1.TopologyNode{PeerId: id, Addr: p.Addr, Name: p.Addr, Role: "expert-host",
+			Gpu: "pure-Go reference engine", Api: "cpu", Holds: "experts " + model.DescribeRanges(hosted),
+			RttMs: p.RTTms, Online: !p.Blacklisted && time.Since(p.LastSeen) < 30*time.Second})
+		r.Edges = append(r.Edges, &moev1.TopologyEdge{From: selfID, To: id, RttMs: p.RTTms, RxBps: p.BandwidthMbps * 1e6 / 8})
+		for _, k := range hosted {
+			if int(k.Layer) < len(owner) && owner[k.Layer] == "" {
+				owner[k.Layer] = id
+			}
+		}
+	}
+	for l := range owner {
+		if owner[l] == "" {
+			owner[l] = selfID
+		}
+	}
+	r.LayerOwner = owner
 	return r, nil
 }
