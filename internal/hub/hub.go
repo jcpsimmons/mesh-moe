@@ -579,7 +579,7 @@ func (h *Hub) superviseRPC() {
 		case want && !running:
 			if p != nil {
 				h.rpcAddr.Store("")
-				h.log.Warn("GPU worker exited; restarting", "tail", lastLine(p.Tail(20)))
+				h.log.Warn("GPU worker exited; restarting", "tail", gpu.LastLine(p.Tail(20)))
 				select {
 				case <-h.ctx.Done():
 					return
@@ -646,27 +646,4 @@ func (h *Hub) startRPC(cacheRoot string) error {
 	h.rpcAddr.Store(addr)
 	h.log.Info("GPU worker up (loopback only; clanmates reach it through the mTLS tunnel)", "addr", addr)
 	return nil
-}
-
-var backtraceRe = regexp.MustCompile(`^\d+\s+\S+\s+0x[0-9a-f]+`)
-
-// lastLine picks the most telling line of a crash log.
-func lastLine(s string) string {
-	var keep []string
-	for _, l := range strings.Split(s, "\n") {
-		l = strings.TrimSpace(l)
-		if l == "" || backtraceRe.MatchString(l) || strings.HasPrefix(l, "WARNING") || strings.HasPrefix(l, "See:") {
-			continue
-		}
-		keep = append(keep, l)
-	}
-	for i := len(keep) - 1; i >= 0; i-- {
-		if strings.Contains(keep[i], "crash") || strings.Contains(keep[i], "error") || strings.Contains(keep[i], "failed") {
-			return keep[i]
-		}
-	}
-	if len(keep) > 0 {
-		return keep[len(keep)-1]
-	}
-	return "unknown cause"
 }

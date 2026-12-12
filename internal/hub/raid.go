@@ -228,7 +228,7 @@ func (r *raid) supervise(ctx context.Context) {
 			if time.Since(started) > 30*time.Second {
 				attempt = 0
 			}
-			why := "the engine stopped (" + lastLine(p.Tail(40)) + ")"
+			why := "the engine stopped (" + gpu.LastLine(p.Tail(40)) + ")"
 			if dropped != "" {
 				why, wait = dropped+" dropped out", time.Second
 			}
@@ -432,7 +432,7 @@ func (r *raid) orchestrate(ctx context.Context) error {
 			return ctx.Err()
 		}
 		p.Stop()
-		return fmt.Errorf("the engine failed to load the model: %s", lastLine(p.Tail(40)))
+		return fmt.Errorf("the engine failed to load the model: %s", gpu.LastLine(p.Tail(40)))
 	}
 	r.mu.Lock()
 	r.url = url

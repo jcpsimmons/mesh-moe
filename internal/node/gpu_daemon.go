@@ -7,10 +7,8 @@ import (
 	"log/slog"
 	"net"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -345,7 +343,7 @@ func (d *GPUDaemon) superviseRPC(ctx context.Context, cacheRoot string) {
 				attempt = 0
 			}
 			msg := "ggml-rpc-server exited:\n" + p.Tail(10)
-			d.log.Warn("ggml-rpc-server exited; restarting", "tail", lastLine(p.Tail(20)))
+			d.log.Warn("ggml-rpc-server exited; restarting", "tail", gpu.LastLine(p.Tail(20)))
 			if !d.g.Client {
 				d.setBaseState("restarting", msg)
 			}
@@ -554,7 +552,7 @@ func (d *GPUDaemon) supervise(ctx context.Context) {
 		d.mu.Lock()
 		why := d.baseDetail
 		if p != nil {
-			why = "llama-server exited (" + lastLine(p.Tail(40)) + "); rediscovering peers"
+			why = "llama-server exited (" + gpu.LastLine(p.Tail(40)) + "); rediscovering peers"
 		}
 		for _, c := range d.out {
 			delete(d.rates, c)
@@ -569,30 +567,6 @@ func (d *GPUDaemon) supervise(ctx context.Context) {
 		case <-time.After(time.Duration(min(attempt+1, 6)) * 2 * time.Second):
 		}
 	}
-}
-
-var backtraceRe = regexp.MustCompile(`^\d+\s+\S+\s+0x[0-9a-f]+`)
-
-// lastLine picks the most telling line of a crash log: an error or crash
-// message rather than a backtrace frame.
-func lastLine(s string) string {
-	var keep []string
-	for _, l := range strings.Split(s, "\n") {
-		l = strings.TrimSpace(l)
-		if l == "" || backtraceRe.MatchString(l) || strings.HasPrefix(l, "WARNING") || strings.HasPrefix(l, "See:") {
-			continue
-		}
-		keep = append(keep, l)
-	}
-	for i := len(keep) - 1; i >= 0; i-- {
-		if strings.Contains(keep[i], "crash") || strings.Contains(keep[i], "error") || strings.Contains(keep[i], "failed") {
-			return keep[i]
-		}
-	}
-	if len(keep) > 0 {
-		return keep[len(keep)-1]
-	}
-	return "unknown cause"
 }
 
 func (d *GPUDaemon) sampleRates(ctx context.Context) {
