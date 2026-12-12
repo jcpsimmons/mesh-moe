@@ -140,18 +140,6 @@ main, section, .step, .card, .stat, .tbl-wrap, .window { min-width: 0; max-width
 .hero {
   padding: 44px 0 36px;
 }
-.kicker {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--magenta);
-  border: 1px solid rgba(255, 42, 255, 0.45);
-  background: rgba(255, 42, 255, 0.08);
-  padding: 4px 10px;
-  margin-bottom: 18px;
-}
 .hero h1 {
   font-family: var(--display);
   font-weight: 400;
@@ -324,18 +312,7 @@ section.block {
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-top: 2px solid var(--green);
   padding: 22px;
-}
-.card.mag { border-top-color: var(--magenta); }
-.card.cy { border-top-color: var(--cyan); }
-.card .eyebrow {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 8px;
 }
 .card h3 {
   font-family: var(--display);
@@ -602,11 +579,10 @@ details.fold .fold-body pre {
 
   <main>
     <section class="hero">
-      <div class="kicker">Open-source Go CLI + p2p GPU daemon</div>
       <h1>Pool your GPUs.<br><span class="accent">Mog the cloud.</span></h1>
       <p class="lead">
-        Split one big Mixture-of-Experts model across your Mac, your gaming PC, and your friends' boxes over key-bound mTLS.
-        <strong>Keep the dense backbone local</strong>, farm out the sparse experts or layers, and ditch rented wokescold cloud APIs.
+        Stop paying per-token rent to closed-weight labs just to get lectured by a cucked wokescold refusal filter. Split one real Mixture-of-Experts model across your Mac, your gaming rig, and your friends' boxes over key-bound mTLS.
+        <strong>Keep the dense backbone local</strong>, ship the sparse experts across the wire, and take the whitepill on hardware you actually own.
       </p>
 
       <div class="hero-actions">
@@ -615,7 +591,7 @@ details.fold .fold-body pre {
           <code id="install-cmd">go install github.com/jcpsimmons/meshmog/cmd/meshmog@latest</code>
           <button type="button" class="copy-mini" data-copy-id="install-cmd">copy</button>
         </div>
-        <a class="btn btn-primary" href="#setup">Run on 2 GPUs</a>
+        <a class="btn btn-primary" href="#setup">Start VRAM-maxxing</a>
         <a class="btn btn-ghost" href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
       </div>
 
@@ -626,7 +602,7 @@ details.fold .fold-body pre {
         </div>
         <img src="chat.gif" alt="meshmog chat showing live Mac Studio and RTX 5090 node graph above a streaming conversation">
         <figcaption class="win-cap">
-          <strong>Live swarm chat + aura graph in one terminal.</strong> Every reply runs across both GPUs over mutual TLS while animated traffic packets, VRAM bars, and decode tok/s update live.
+          <strong>Pure terminal aura farming.</strong> Your Mac and RTX 5090 splitting a 35B uncensored MoE over home Wi-Fi while packets, VRAM bars, and decode tok/s stream live. Cloud APIs can cope and seethe.
         </figcaption>
       </figure>
     </section>
@@ -634,23 +610,19 @@ details.fold .fold-body pre {
     <section class="block" id="why">
       <div class="sec-head">
         <h2>Why this mogs renting cloud GPUs</h2>
-        <span class="cmd">:help vram-maxxing</span>
       </div>
       <div class="cards">
         <article class="card">
-          <p class="eyebrow">01 / VRAM-maxxing</p>
-          <h3>One model across mixed GPUs</h3>
-          <p>Run Apple Silicon (Metal) next to NVIDIA (CUDA) on the same GGUF. Keep embeddings, attention, and routers local while offloading sparse experts or whole transformer layers to peer GPUs.</p>
+          <h3>Looksmaxx your home lab</h3>
+          <p>Apple Silicon (Metal) and NVIDIA (CUDA) running one GGUF together like gigachads. Embeddings, attention, and routers stay on your desk while sparse experts or whole transformer blocks run on peer silicon. Zero H100 blackpill required.</p>
         </article>
-        <article class="card mag">
-          <p class="eyebrow">02 / Zero Wi-Fi misery</p>
-          <h3>8-second NVMe tensor staging</h3>
-          <p>Peers stage their assigned tensors straight from their own local copy of the GGUF by FNV-1a content hash. 9.1 GiB loads off NVMe in ~8 seconds instead of waiting 5 minutes over Wi-Fi.</p>
+        <article class="card">
+          <h3>8-second staging, zero Wi-Fi cope</h3>
+          <p>Uploading 9.1 GiB over Wi-Fi takes 5 minutes and is pure low-IQ torture. Peers hash and stage their own local GGUF off NVMe by FNV-1a content hash in ~8 seconds flat.</p>
         </article>
-        <article class="card cy">
-          <p class="eyebrow">03 / Glowie-proof wire</p>
-          <h3>mTLS 1.3 + Merkle + TOPLOC</h3>
-          <p>Raw <code>ggml-rpc</code> never touches your LAN. Traffic rides inside key-bound mutual TLS locked to <code>--allow-peer</code>, while SHA-256 Merkle checks and TOPLOC audits ban tampering peers on contact.</p>
+        <article class="card">
+          <h3>No glowies on your silicon</h3>
+          <p>Raw <code>ggml-rpc</code> has zero auth and leaves your card exposed to the whole LAN like a soyboy. <code>meshmog</code> locks every byte inside mTLS 1.3 with <code>--allow-peer</code>, then runs SHA-256 Merkle checks and TOPLOC audits so any tampering peer gets caught glowing and banned as <code>COOKED (glowie)</code>.</p>
         </article>
       </div>
     </section>
@@ -660,24 +632,24 @@ details.fold .fold-body pre {
         <h2>Real numbers, zero larping</h2>
         <span class="cmd">Qwen4-35B-A3B Q4_K_M · Wi-Fi (~35 ms RTT)</span>
       </div>
-      <p class="sec-intro">Measured across a Mac Studio (M4 Max) and a Linux RTX 5090 over home Wi-Fi with 20 of 40 layers on the peer GPU.</p>
+      <p class="sec-intro">Actual tokens per second across a Mac Studio (M4 Max) and a Linux RTX 5090 over home Wi-Fi (~35 ms RTT), 20 of 40 layers on the peer. No cherry-picked synthetic cope.</p>
 
       <div class="stats">
         <div class="stat">
           <div class="num">28-30 tok/s</div>
-          <div class="lbl">Live decode over Wi-Fi with <code>--placement layers</code></div>
+          <div class="lbl">Uncensored 35B decode over Wi-Fi via <code>--placement layers</code></div>
         </div>
         <div class="stat mag">
           <div class="num">~8 sec</div>
-          <div class="lbl">Local NVMe staging for 9.1 GiB of experts (vs. 5 min upload)</div>
+          <div class="lbl">9.1 GiB staged off peer NVMe (5 min over Wi-Fi is cooked)</div>
         </div>
         <div class="stat cy">
           <div class="num">85%</div>
-          <div class="lbl">High-IQ lookahead predictor recall on L+1 experts</div>
+          <div class="lbl">High-IQ lookahead recall on next-layer experts</div>
         </div>
         <div class="stat org">
           <div class="num">0</div>
-          <div class="lbl">Cloud API keys, exposed RPC ports, or wokescold filters</div>
+          <div class="lbl">API keys, monthly cloud bills, or cucked refusal lectures</div>
         </div>
       </div>
 
@@ -698,7 +670,7 @@ details.fold .fold-body pre {
               <td>28-30 tok/s</td>
               <td>18-30 tok/s</td>
               <td>~25 RPC frames</td>
-              <td><span class="v-hi">Chad Wi-Fi split</span></td>
+              <td><span class="v-hi">Gigachad Wi-Fi split</span></td>
             </tr>
             <tr>
               <th><code>--placement experts</code></th>
@@ -712,28 +684,27 @@ details.fold .fold-body pre {
               <td>72 tok/s</td>
               <td>225 tok/s</td>
               <td>none</td>
-              <td><span class="v-cy">Lone-wolf baseline</span></td>
+              <td><span class="v-cy">Sigma lone-wolf baseline</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="note-box">
-        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote experts cross the wire once per MoE layer per token (20 layers x 35 ms). On wired Ethernet (sub-ms RTT) that tax drops over 10x. Over Wi-Fi, <code>--placement layers</code> holds ~30 tok/s while splitting 23 GB across two machines.
+        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote experts cross the wire once per MoE layer per token (20 layers x 35 ms). Plug in Ethernet with sub-ms RTT and the network tax collapses 10x. Over Wi-Fi, <code>--placement layers</code> holds frame at ~30 tok/s while splitting 23 GB across two machines. If one box fits the whole model solo, run <code>--sigma</code> and don't cope.
       </div>
     </section>
 
     <section class="block" id="setup">
       <div class="sec-head">
-        <h2>Up and running in 3 steps</h2>
-        <span class="cmd">:!meshmog maxx</span>
+        <h2>Redpill two boxes in 3 steps</h2>
       </div>
-      <p class="sec-intro">Install <code>meshmog</code>, build <code>llama.cpp</code> with <code>-DGGML_RPC=ON</code> at the same commit on both boxes, and start chatting.</p>
+      <p class="sec-intro">Install <code>meshmog</code>, compile <code>llama.cpp</code> with <code>-DGGML_RPC=ON</code> at the same commit on both machines, and leave NPC cloud chat behind.</p>
 
       <div class="steps">
         <div class="step">
           <div class="step-head">
-            <div class="step-title"><span class="step-num">01</span><span class="step-name">Install the binary + llama.cpp RPC build</span></div>
+            <div class="step-title"><span class="step-num">01</span><span class="step-name">Install meshmog + build llama.cpp RPC</span></div>
             <button type="button" class="copy-mini" data-copy-pre>copy</button>
           </div>
           <pre><code>git clone https://github.com/jcpsimmons/meshmog.git &amp;&amp; cd meshmog
@@ -743,7 +714,7 @@ make llama LLAMA_REF=&lt;commit&gt;   <span class="c-com"># run on each machine 
 
         <div class="step">
           <div class="step-head">
-            <div class="step-title"><span class="step-num">02</span><span class="step-name">Start the GPU host (CUDA box) and client (Mac)</span></div>
+            <div class="step-title"><span class="step-num">02</span><span class="step-name">Fire up the CUDA host and Mac client</span></div>
             <button type="button" class="copy-mini" data-copy-pre>copy</button>
           </div>
           <pre><code><span class="c-com"># On your Linux CUDA host (only your allowlisted peer id can touch this GPU)</span>
@@ -757,7 +728,7 @@ meshmog maxx --backend llama --gguf model.gguf --advertise mac-studio:9443 \
 
         <div class="step">
           <div class="step-head">
-            <div class="step-title"><span class="step-num">03</span><span class="step-name">Chat or farm aura</span></div>
+            <div class="step-title"><span class="step-num">03</span><span class="step-name">Chat, aura-farm, and check peer frame</span></div>
             <button type="button" class="copy-mini" data-copy-pre>copy</button>
           </div>
           <pre><code>meshmog chat                    <span class="c-com"># live aura graph + multi-turn chat</span>
@@ -773,7 +744,7 @@ meshmog frame                   <span class="c-com"># inspect peers, RTT, trust,
         </div>
         <img src="graph.gif" alt="meshmog aura live terminal node graph showing animated packets and sparkline">
         <figcaption class="win-cap">
-          <strong>Standalone aura farming.</strong> Watch VRAM usage, layer ownership, RPC frame rates, and a live traffic sparkline without opening a chat.
+          <strong>Goon over your own traffic sparkline.</strong> Standalone <code>meshmog aura</code> tracks VRAM bars, layer ownership, RPC frame rates, and live mTLS throughput with zero chat chrome.
         </figcaption>
       </figure>
     </section>
@@ -781,9 +752,9 @@ meshmog frame                   <span class="c-com"># inspect peers, RTT, trust,
     <section class="block" id="commands">
       <div class="sec-head">
         <h2>Commands</h2>
-        <span class="cmd">slang first · normie aliases included</span>
+        <span class="cmd">slang default · normie aliases included</span>
       </div>
-      <p class="sec-intro">Every subcommand supports <code>--json</code> and <code>--config</code> (default <code>~/.meshmog/config.yaml</code>). Boring aliases still work if your boss walks past your desk.</p>
+      <p class="sec-intro">Every subcommand takes <code>--json</code> and <code>--config</code> (default <code>~/.meshmog/config.yaml</code>). Boring normie aliases still work if an HR wokescold walks past your desk.</p>
 
       <div class="tbl-wrap">
         <table>
@@ -798,32 +769,32 @@ meshmog frame                   <span class="c-com"># inspect peers, RTT, trust,
             <tr>
               <th><code>meshmog chat</code></th>
               <td class="alias"></td>
-              <td>Full-screen TUI: live aura graph on top, multi-turn chat below, queues prompts typed mid-reply.</td>
+              <td>One terminal screen: live aura graph on top, multi-turn uncensored chat below, queued prompts mid-stream.</td>
             </tr>
             <tr>
               <th><code>meshmog aura</code></th>
               <td class="alias">graph</td>
-              <td>Live terminal node graph: GPUs, VRAM bars, layer map, animated RPC traffic, sparkline. <code>--once</code> prints one frame.</td>
+              <td>Live terminal topology: GPUs, VRAM bars, layer map, animated RPC packets, and traffic sparkline. Pass <code>--once</code> for one frame.</td>
             </tr>
             <tr>
               <th><code>meshmog maxx</code></th>
               <td class="alias">daemon, serve</td>
-              <td>Runs the p2p daemon, mTLS tunnel, gossip discovery, and control API. Accepts <code>--backend llama|larping</code>, <code>--sigma</code> (<code>--local-only</code>), hidden <code>--glowie</code>.</td>
+              <td>Runs the VRAM-maxxing p2p node, mTLS tunnel, gossip discovery, and control API. Takes <code>--backend llama|larping</code>, <code>--sigma</code>, hidden <code>--glowie</code>.</td>
             </tr>
             <tr>
               <th><code>meshmog mog</code></th>
               <td class="alias">run</td>
-              <td>Streams tokens for one prompt or runs a concurrent <code>--mode batch</code> queue from stdin or <code>--prompt-file</code>.</td>
+              <td>Streams tokens for a single prompt or ratios a concurrent <code>--mode batch</code> queue from stdin or <code>--prompt-file</code>.</td>
             </tr>
             <tr>
               <th><code>meshmog frame</code></th>
               <td class="alias">peers, chads</td>
-              <td>Lists known peers with RTT, bandwidth, held layers/experts, trust score, aura tier (<code>gigachad</code> to <code>COOKED (glowie)</code>), and audit stats.</td>
+              <td>Shows who holds frame: peer RTT, bandwidth, held layers/experts, trust score, aura tier (<code>gigachad</code> to <code>COOKED (glowie)</code>), and audit stats.</td>
             </tr>
             <tr>
               <th><code>meshmog redpill</code></th>
               <td class="alias">init</td>
-              <td>Bootstraps a CPU larping node with a local dense backbone, Merkle-pinned expert manifest, and ed25519 identity.</td>
+              <td>Wakes up a CPU larping node with a local dense backbone, Merkle-pinned expert manifest, and ed25519 identity.</td>
             </tr>
             <tr>
               <th><code>meshmog cache</code></th>
@@ -832,20 +803,20 @@ meshmog frame                   <span class="c-com"># inspect peers, RTT, trust,
             </tr>
             <tr>
               <th><code>meshmog ratio</code></th>
-              <td class="alias">bench</td>
-              <td>Benchmarks single-stream latency or concurrent throughput: tok/s, p50/p95/max latency, cache hit rate, bytes moved.</td>
+              <td class="alias">bench, mogcheck</td>
+              <td>Single-stream latency or concurrent throughput benchmark: tok/s, p50/p95/max latency, cache hits, and bytes moved.</td>
             </tr>
             <tr>
               <th><code>meshmog id</code></th>
               <td class="alias"></td>
-              <td>Prints this machine's key-bound <code>mm1...</code> peer id to hand to a GPU host's <code>--allow-peer</code>.</td>
+              <td>Prints this box's key-bound <code>mm1...</code> peer id to paste into a GPU host's <code>--allow-peer</code>.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <details class="fold">
-        <summary>No GPU handy? Try the 4-node CPU larping swarm in 10 seconds</summary>
+        <summary>No spare GPU? Larp a 4-node swarm on CPU in 10 seconds</summary>
         <div class="fold-body">
           <p><code>--backend larping</code> (alias <code>synthetic</code>) runs the full pure-Go reference protocol on CPU with deterministic synthetic weights: real gRPC/mTLS, gossip discovery, two-tier LRU caching, high-IQ lookahead prefetch, ratio hedging, and Merkle/TOPLOC glowie audits.</p>
           <pre><code>make test    <span class="c-com"># unit + real in-process mTLS swarm tests</span>
@@ -854,11 +825,11 @@ make demo    <span class="c-com"># spawns 2 expert hosts + streaming client + re
       </details>
 
       <details class="fold">
-        <summary>Under the hood: hedging, codecs, and crash recovery</summary>
+        <summary>Schizo protocol details: ratio hedging, low-IQ byte splits, and cooked-peer recovery</summary>
         <div class="fold-body">
-          <p><strong>Ratio hedging:</strong> peers rank by EWMA RTT plus transfer time weighted by trust. If the top peer stalls past 2x expected latency, the runner-up races it and the faster verified response wins.</p>
-          <p><strong>Field-split codec:</strong> naive fp16 byte-splitting measured -0.2% (pure cope) because the high byte mixes sign and mantissa into the exponent. Bit-field splitting cuts size ~12% lossless with zstd and ~62% in fp8 E5M2.</p>
-          <p><strong>Not over on crash:</strong> if a peer GPU drops off Wi-Fi or reboots mid-chat, the supervisor catches the <code>llama-server</code> exit, rediscovers healthy peers, restages cached tensors, and reloads automatically in under a minute.</p>
+          <p><strong>Ratio hedging:</strong> peers rank by EWMA RTT plus transfer time weighted by trust. If the top peer stalls past 2x expected latency, the runner-up is raced against it and ratios the staller. First verified response wins.</p>
+          <p><strong>Low-IQ byte split vs. field-split codec:</strong> naive fp16 byte-splitting measured -0.2% (pure cope) because the high byte mixes sign and mantissa into the exponent. Splitting by bit-field cuts size ~12% lossless with zstd and ~62% in fp8 E5M2.</p>
+          <p><strong>It is not over when a peer gets cooked:</strong> if a peer GPU drops off Wi-Fi or reboots mid-chat, the supervisor catches the <code>llama-server</code> exit, rediscovers healthy peers, restages cached tensors, and reloads automatically in under a minute.</p>
         </div>
       </details>
     </section>
@@ -867,7 +838,7 @@ make demo    <span class="c-com"># spawns 2 expert hosts + streaming client + re
       <div class="st-l">
         <span class="st-mode">NORMAL</span>
         <span class="st-file">meshmog.pdl.wtf</span>
-        <span class="st-meta">[RO]</span>
+        <span class="st-meta">[WHITEPILLED]</span>
       </div>
       <div class="st-r">
         <span class="st-meta">go + llama.cpp · mTLS 1.3 · MIT</span>
