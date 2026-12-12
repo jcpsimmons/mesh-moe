@@ -179,3 +179,18 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Short version: brin
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+<!-- PDL-NETWORK:START -->
+## More from Plausible Deniability Labs
+
+- [Plausible Deniability Labs](https://pdl.wtf?ref=gh-meshmog) - Research reports, benchmarks, and open-source tools.
+- [panemog](https://panemog.pdl.wtf?ref=gh-meshmog) - Run Claude Code, Codex, and agy in a 3x2 Zellij grid with live task titles and wait flashes.
+- [BasedBench](https://basedbench.pdl.wtf?ref=gh-meshmog) - Benchmark measuring how far you can push frontier and open-weight models.
+- [Inkling Halo](https://pdl.wtf/halo?ref=gh-meshmog) - AppSec LoRA observatory: 0% frozen thinking loops to 59.5% patched in 8 minutes on 1x B200.
+- [skrrt](https://skrrt.pdl.wtf?ref=gh-meshmog) - Find the single neuron that steers a language model into a persona.
+- [H-1B Guide](https://pdl.wtf/h1b?ref=gh-meshmog) - Say vs. Do voter guide across 30 midterm races and 1,035 immigration bills.
+- [User Autonomy](https://pdl.wtf/reports/ai-user-autonomy.pdf?ref=gh-meshmog) - Investment thesis on user autonomy as AI's next competitive advantage.
+- [Showreel 95](https://showreel95.com?ref=gh-meshmog) - Native macOS screen recorder and editor with a Windows 95 desktop shell.
+- [Essays](https://drjoshcsimmons.com?ref=gh-meshmog) - Essays on AI, technology, and the repricing of creative labor.
+<!-- PDL-NETWORK:END -->

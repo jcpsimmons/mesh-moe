@@ -11,6 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script defer src="https://pdl.wtf/bar.js" data-current="meshmog" data-theme="dark"></script>
 <style>
 /* meshmog.pdl.wtf: Murphy NeoVim (pure #000, phosphor green, hot magenta, cyan).
    Display font: "BigBlue Terminal" by VileR (int10h.org), CC BY-SA 4.0, see fonts/LICENSE.txt. */
@@ -691,7 +692,7 @@ details.fold .fold-body pre {
       </div>
 
       <div class="note-box">
-        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote experts cross the wire once per MoE layer per token (20 layers x 35 ms). Plug in Ethernet with sub-ms RTT and the network tax collapses 10x. Over Wi-Fi, <code>--placement layers</code> holds frame at ~30 tok/s while splitting 23 GB across two machines. If one box fits the whole model solo, run <code>--sigma</code> and don't cope.
+        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote experts cross the wire once per MoE layer per token (20 layers x 35 ms). Plug in Ethernet with sub-ms RTT and the network tax collapses 10x. Over Wi-Fi, <code>--placement layers</code> holds frame at ~30 tok/s while splitting 23 GB across two machines. If one box fits the whole model solo, run <code>--sigma</code> and don't cope. Check <a href="https://basedbench.pdl.wtf?ref=meshmog" rel="noopener">BasedBench</a> to see which open-weight models hold frame before you pool GPUs for them.
       </div>
     </section>
 
@@ -845,14 +846,19 @@ make demo    <span class="c-com"># spawns 2 expert hosts + streaming client + re
         <span class="st-pct">100%</span>
       </div>
     </div>
+    <div id="pdl-network"></div>
   </main>
 
   <footer class="foot">
     <img class="janus" src="janus.svg" alt="Plausible Deniability Labs Janus mark" width="64" height="67" loading="lazy">
-    <p>Built by <a href="https://drjoshcsimmons.com" rel="noopener">Dr. Josh C. Simmons</a> at <a href="https://pdl.wtf" rel="noopener">Plausible Deniability Labs</a>. MIT licensed.</p>
+    <p>Built by <a href="https://drjoshcsimmons.com?ref=meshmog" rel="noopener">Dr. Josh C. Simmons</a> at <a href="https://pdl.wtf?ref=meshmog" rel="noopener">Plausible Deniability Labs</a>. MIT licensed.</p>
     <nav class="footlinks" aria-label="Plausible Deniability Labs">
-      <a href="https://pdl.wtf" rel="noopener">pdl.wtf</a>
-      <a href="https://basedbench.pdl.wtf" rel="noopener">basedbench.pdl.wtf</a>
+      <a href="https://pdl.wtf?ref=meshmog" rel="noopener">pdl.wtf</a>
+      <a href="https://basedbench.pdl.wtf?ref=meshmog" rel="noopener">basedbench.pdl.wtf</a>
+      <a href="https://panemog.pdl.wtf?ref=meshmog" rel="noopener">panemog.pdl.wtf</a>
+      <a href="https://skrrt.pdl.wtf?ref=meshmog" rel="noopener">skrrt.pdl.wtf</a>
+      <a href="https://pdl.wtf/halo?ref=meshmog" rel="noopener">pdl.wtf/halo</a>
+      <a href="https://drjoshcsimmons.com?ref=meshmog" rel="noopener">Essays</a>
       <a href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
       <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">Contributing</a>
     </nav>
