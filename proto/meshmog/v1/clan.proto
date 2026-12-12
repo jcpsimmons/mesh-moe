@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package meshmog.v1;
+
+option go_package = "github.com/jcpsimmons/meshmog/gen/meshmog/v1;meshmogv1";
+
+// ClanService is the peer-to-peer control plane of a clan: a small group of
+// machines that hold the same invite secret and pool their GPUs. Every call
+// runs over the key-bound mutual-TLS peer channel, and every request carries
+// an HMAC proof of the clan secret bound to the caller's TLS peer id.
+service ClanService {
+  // Sync exchanges self-descriptions and gossips the roster.
+  rpc Sync(ClanSyncRequest) returns (ClanSyncResponse);
+
+  // PrepareModel asks a member to make a model available locally (download it
+  // from Hugging Face if it has no copy). Progress shows up in the member's
+  // roster record.
+  rpc PrepareModel(PrepareModelRequest) returns (PrepareModelResponse);
+
+  // Proxy forwards an OpenAI-compatible HTTP request to the raid this member
+  // leads, so every clan member can use the pooled model.
+  rpc Proxy(ProxyRequest) returns (stream ProxyChunk);
+}
+
+message Accelerator {
+  string name = 1;        // "NVIDIA GeForce RTX 5090", "Apple M4 Max"
+  string api = 2;         // cuda | metal | vulkan | cpu
+  uint64 mem_total = 3;
+  uint64 mem_free = 4;
+}
+
+// HardwareProfile is a member's loadout: what the machine is and how much
+// memory it offers the clan for model weights.
+message HardwareProfile {
+  string os = 1;
+  string arch = 2;
+  string cpu = 3;
+  uint32 cores = 4;
+  uint64 ram_bytes = 5;
+  repeated Accelerator accelerators = 6;
+  uint64 budget_bytes = 7;   // memory offered for model weights
+  uint64 disk_free = 8;      // free space in the model directory
+  string engine = 9;         // llama.cpp build id, "" when not installed
+  bool unified = 10;         // CPU and GPU share memory (Apple Silicon)
+  bool manual = 11;          // budget was set by the user, not detected
+}
+
+message ModelRef {
+  string fingerprint = 1;
+  string name = 2;
+  string file = 3;           // base file name
+  uint64 bytes = 4;
+  uint32 layers = 5;
+  string arch = 6;
+  string state = 7;          // ready | downloading | error
+  float progress = 8;        // 0..1 while downloading
+  string catalog_id = 9;     // "<model id>:<quant>" when it came from the catalog
+  string error = 10;
+  bool moe = 11;
+}
+
+message RaidInfo {
+  string model_fingerprint = 1;
+  string model_name = 2;
+  string state = 3;          // planning | staging | loading | ready | generating | restarting | error
+  string detail = 4;
+  double tokens_per_sec = 5;
+  double prompt_per_sec = 6;
+  repeated string members = 7;   // peer ids lending memory, leader first
+  string placement = 8;          // layers | experts
+  int64 started_unix = 9;
+  uint64 tokens_total = 10;
+  uint32 slots = 11;
+  uint32 queue = 12;             // requests waiting or running
+}
+
+message UsageEntry {
+  string peer_id = 1;
+  uint64 requests = 2;
+  uint64 prompt_tokens = 3;
+  uint64 completion_tokens = 4;
+}
+
+message LendEntry {
+  string peer_id = 1;
+  uint64 tunnel_bytes = 2;
+  uint64 seconds = 3;
+}
+
+message ClanMember {
+  string peer_id = 1;
+  string handle = 2;
+  repeated string addrs = 3;     // host:port candidates, best first
+  HardwareProfile hw = 4;
+  repeated ModelRef models = 5;
+  bool sharing = 6;              // lends its GPU to the clan
+  bool rpc_ready = 7;            // GPU worker is up
+  string busy_with = 8;          // peer id currently using this GPU
+  RaidInfo raid = 9;             // the raid this member leads, if any
+  int64 updated_unix_ms = 10;
+  string version = 11;
+  int64 joined_unix = 12;
+  repeated UsageEntry usage = 13; // tokens this member generated for others (as raid leader)
+  repeated LendEntry lent = 14;   // GPU time this member lent to others
+}
+
+message ClanSyncRequest {
+  string clan_id = 1;
+  bytes proof = 2;
+  ClanMember self = 3;
+  repeated ClanMember known = 4;
+  string license = 5;            // clan Pro license token, gossiped
+}
+
+message ClanSyncResponse {
+  bytes proof = 1;
+  ClanMember self = 2;
+  repeated ClanMember known = 3;
+  string license = 4;
+}
+
+message PrepareModelRequest {
+  string clan_id = 1;
+  bytes proof = 2;
+  string catalog_id = 3;         // "<model id>:<quant>"
+}
+
+message PrepareModelResponse {
+  string state = 1;              // ready | downloading | declined
+  string detail = 2;
+}
+
+message ProxyRequest {
+  string clan_id = 1;
+  bytes proof = 2;
+  string path = 3;               // /v1/chat/completions | /v1/completions | /v1/models
+  string method = 4;
+  bytes body = 5;
+}
+
+message ProxyChunk {
+  int32 status = 1;              // set on the first chunk
+  string content_type = 2;       // set on the first chunk
+  bytes data = 3;
+}

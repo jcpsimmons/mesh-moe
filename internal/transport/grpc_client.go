@@ -87,6 +87,10 @@ func (p *Pool) conn(spec string) (*grpc.ClientConn, error) {
 	return c, nil
 }
 
+// Conn returns the shared connection for a "peerid@host:port" (or bare
+// host:port) dial spec, for services other than SwarmInferenceService.
+func (p *Pool) Conn(spec string) (*grpc.ClientConn, error) { return p.conn(spec) }
+
 // Drop closes and removes any cached connection and exec stream for addr.
 func (p *Pool) Drop(addr string) {
 	p.mu.Lock()

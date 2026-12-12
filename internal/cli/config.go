@@ -17,6 +17,8 @@ type Config struct {
 	Model   ModelConfig   `mapstructure:"model" yaml:"model"`
 	Runtime RuntimeConfig `mapstructure:"runtime" yaml:"runtime"`
 	GPU     GPUSection    `mapstructure:"gpu" yaml:"gpu"`
+	// ModelDirs are extra directories `meshmog up` scans for GGUF files.
+	ModelDirs []string `mapstructure:"model_dirs" yaml:"model_dirs,omitempty"`
 }
 
 // GPUSection configures the real-model backend (llama.cpp on local + peer GPUs).
@@ -146,6 +148,7 @@ func loadConfig(path string) (*Config, error) {
 	v.SetDefault("runtime.hybrid_max_rtt_ms", cfg.Runtime.HybridMaxRTTms)
 	v.SetDefault("runtime.client_obfuscation.enabled", cfg.Runtime.ClientObfuscation.Enabled)
 	v.SetDefault("runtime.client_obfuscation.orthogonal_seed_rotation", cfg.Runtime.ClientObfuscation.OrthogonalSeedRotation)
+	v.SetDefault("model_dirs", cfg.ModelDirs)
 	v.SetDefault("gpu.backend", cfg.GPU.Backend)
 	v.SetDefault("gpu.model_file", cfg.GPU.ModelFile)
 	v.SetDefault("gpu.llama_bin", cfg.GPU.LlamaBin)

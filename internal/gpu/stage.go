@@ -25,7 +25,6 @@ const HashThreshold = 10 << 20
 // after receiving them. A client that later uploads the same tensor sends
 // only the hash; the bytes never cross the network.
 type Stager struct {
-	F   *gguf.File
 	Dir string // <LLAMA_CACHE>/rpc
 
 	mu    sync.Mutex
@@ -34,7 +33,7 @@ type Stager struct {
 	Done, Total atomic.Uint64 // progress of the current Stage call, bytes
 }
 
-func NewStager(f *gguf.File, dir string) (*Stager, error) {
+func NewStager(dir string) (*Stager, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -43,7 +42,7 @@ func NewStager(f *gguf.File, dir string) (*Stager, error) {
 			_ = os.Remove(p)
 		}
 	}
-	s := &Stager{F: f, Dir: dir, index: map[string]string{}}
+	s := &Stager{Dir: dir, index: map[string]string{}}
 	if b, err := os.ReadFile(s.indexPath()); err == nil {
 		_ = json.Unmarshal(b, &s.index)
 	}
@@ -62,17 +61,17 @@ func (s *Stager) saveIndex() {
 	}
 }
 
-// Stage caches the named tensors. Unknown names are an error; tensors at or
-// below HashThreshold are skipped (ggml-rpc always sends those inline).
-func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.StageResponse {
+// Stage caches the named tensors of f. Unknown names are an error; tensors at
+// or below HashThreshold are skipped (ggml-rpc always sends those inline).
+func (s *Stager) Stage(ctx context.Context, f *gguf.File, req *mogv1.StageRequest) *mogv1.StageResponse {
 	t0 := time.Now()
 	resp := &mogv1.StageResponse{}
-	if fp := req.GetModelFingerprint(); fp != "" && fp != s.F.Fingerprint {
-		resp.Error = fmt.Sprintf("model fingerprint mismatch: have %s, asked for %s", s.F.Fingerprint, fp)
+	if fp := req.GetModelFingerprint(); fp != "" && fp != f.Fingerprint {
+		resp.Error = fmt.Sprintf("model fingerprint mismatch: have %s, asked for %s", f.Fingerprint, fp)
 		return resp
 	}
-	byName := make(map[string]gguf.Tensor, len(s.F.Tensors))
-	for _, t := range s.F.Tensors {
+	byName := make(map[string]gguf.Tensor, len(f.Tensors))
+	for _, t := range f.Tensors {
 		byName[t.Name] = t
 	}
 	var todo []gguf.Tensor
@@ -91,7 +90,7 @@ func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.Stag
 	}
 	s.Done.Store(0)
 	s.Total.Store(total)
-	fh, err := os.Open(s.F.Path)
+	fh, err := os.Open(f.Path)
 	if err != nil {
 		resp.Error = err.Error()
 		return resp
@@ -110,7 +109,7 @@ func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.Stag
 			defer wg.Done()
 			buf := make([]byte, 2<<20)
 			for t := range ch {
-				already, err := s.stageOne(fh, t, buf)
+				already, err := s.stageOne(fh, f.Fingerprint, t, buf)
 				mu.Lock()
 				switch {
 				case err != nil && firstErr == nil:
@@ -144,8 +143,8 @@ func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.Stag
 	return resp
 }
 
-func (s *Stager) stageOne(fh *os.File, t gguf.Tensor, buf []byte) (already bool, err error) {
-	key := s.F.Fingerprint + "/" + t.Name
+func (s *Stager) stageOne(fh *os.File, fingerprint string, t gguf.Tensor, buf []byte) (already bool, err error) {
+	key := fingerprint + "/" + t.Name
 	s.mu.Lock()
 	name := s.index[key]
 	s.mu.Unlock()

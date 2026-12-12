@@ -170,7 +170,7 @@ func StartGPUDaemon(ctx context.Context, cfg DaemonConfig, g GPUConfig) (*GPUDae
 
 	cacheRoot := filepath.Join(g.DataDir, "llama-cache")
 	if g.Serve {
-		if d.stager, err = gpu.NewStager(f, filepath.Join(cacheRoot, "rpc")); err != nil {
+		if d.stager, err = gpu.NewStager(filepath.Join(cacheRoot, "rpc")); err != nil {
 			peerLis.Close()
 			return nil, err
 		}
@@ -295,7 +295,7 @@ func (d *GPUDaemon) stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.S
 	d.mu.Unlock()
 	d.stageActive.Add(1)
 	defer d.stageActive.Add(-1)
-	r := d.stager.Stage(ctx, req)
+	r := d.stager.Stage(ctx, d.F, req)
 	d.log.Info("staged tensors for peer", "staged", r.GetStaged(), "already", r.GetAlready(),
 		"bytes", r.GetBytes(), "ms", r.GetElapsedMs(), "err", r.GetError())
 	return r

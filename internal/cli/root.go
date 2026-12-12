@@ -57,6 +57,7 @@ Stop renting cloud APIs like an NPC. Run real GGUFs across your own GPUs
 	root.PersistentFlags().BoolVarP(&g.verbose, "verbose", "v", false, "debug logging")
 
 	root.AddCommand(
+		newUp(g),
 		newInit(g),
 		newDaemon(g),
 		newRun(g),
