@@ -1,0 +1,10 @@
+bin/
+cmd/
+internal/
+gen/
+proto/
+scripts/
+*.go
+go.mod
+go.sum
+Makefile
