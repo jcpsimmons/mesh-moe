@@ -151,6 +151,8 @@ footer a { color: var(--dim); }
 @media (min-width: 821px) { #share { display: none; } }
 .after { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
 td.w { white-space: nowrap; }
+.price .cmd code { white-space: normal; word-break: break-all; }
+@media (max-width: 820px) { .hero .tag { display: block; } }
 </style>
 </head>
 <body id="top">
@@ -173,8 +175,8 @@ td.w { white-space: nowrap; }
     <div class="cmd"><span class="p">$</span><code id="install-cmd">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd" data-ev="copy_install_hero">copy</button></div>
     <a class="btn" href="https://github.com/jcpsimmons/meshmog" data-ev="github_hero">Read the source</a>
   </div>
-  <p class="fine">Then run <b>meshmog up</b>. No account, no API key. <a href="install.sh">Read the install script first</a>: it downloads a prebuilt binary when the current release has one for your platform and otherwise builds from source, which needs Go.</p>
-  <p class="fine">For Apple Silicon Macs and Linux with an Nvidia card. Windows needs WSL2, which I have not tested yet. If you try it, <a href="https://github.com/jcpsimmons/meshmog/issues">tell me what happened</a>. <button class="share" id="share" data-ev="share_link">On your phone? Send this page to your PC.</button></p>
+  <p class="fine">Then run <b>meshmog up</b>. No account, no API key. Until the first release is tagged, the installer builds from source, so you need Go. <a href="install.sh">Read the install script first</a>.</p>
+  <p class="fine">Windows needs WSL2, which I have not tested yet. If you try it, <a href="https://github.com/jcpsimmons/meshmog/issues">tell me what happened</a>. <button class="share" id="share" data-ev="share_link">On your phone? Send this page to your PC.</button></p>
 
   <div class="term" aria-label="A meshmog session">
     <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:9440, the app runs in your browser</span></div>
@@ -207,12 +209,12 @@ td.w { white-space: nowrap; }
   </div>
 
   <div class="stats">
-    <div><b>36 GB</b><span>model file, 22 GB of it in GPU memory. A Mac lending 20 GB led the raid with an RTX 5090 holding 13.7 GB of the layers.</span></div>
+    <div><b>36 GB</b><span>model file, 22 GB of it in GPU memory. My 5090 could hold this one alone. I capped the Mac at 20 GB to show two smaller machines splitting it.</span></div>
     <div><b>16 to 27</b><span>tokens per second generating, over ordinary home Wi-Fi</span></div>
     <div><b>200 tok/s</b><span>reading a prompt. A 4,700-token file took 23 seconds before the first word.</span></div>
     <div><b>2 sec</b><span>to notice a clanmate dropped. The raid rebuilds when they come back.</span></div>
   </div>
-  <p class="fine" style="margin-top:12px">My numbers, and the terminal output above, come from an RTX 5090 Linux desktop and an M4 Max Mac at a 16k context. The 5090 could hold this model alone. I capped the Mac at 20 GB and led from it to show a small machine borrowing from a big one. Yours will depend on your hardware and network.</p>
+  <p class="fine" style="margin-top:12px">My numbers, and the terminal output above, come from an RTX 5090 Linux desktop and an M4 Max Mac at a 16k context. Yours will depend on your hardware and network.</p>
 </header>
 
 <section id="calc">
@@ -277,7 +279,7 @@ aider --model openai/meshmog</pre>
   </div>
   <h3 style="margin-top:34px">What it will not do</h3>
   <p>I would rather you hear this from me than find out after the install.</p>
-  <p><strong>It is slower than one big card.</strong> Each generated token waits on a network hop between the machines in the raid. If one of your machines can hold the whole model, run it there. This is for the model that does not fit.</p>
+  <p><strong>It is slower than one big card.</strong> Each generated token waits on a network hop between the machines in the raid. If one of your machines can hold the whole model, even with part of it in system RAM, run it there. This is for the model that does not fit.</p>
   <p><strong>It runs open-weight models, not the hosted ones.</strong> I have not compared them to the paid APIs. Run them on your own code for a week before you change any plan.</p>
   <p><strong>Long prompts take a while to read.</strong> I measured about 200 tokens a second of prompt processing, so pasting a big file means a wait before the first word.</p>
   <p><strong>Your clanmates are in the loop.</strong> The machine leading the raid sees the prompts. A machine holding layers sees the numbers flowing through them and could change them. Form clans with people you would hand your laptop to.</p>
@@ -310,7 +312,7 @@ aider --model openai/meshmog</pre>
         <li>Browser app and full CLI</li>
         <li>Raids that rebuild when a machine returns</li>
       </ul>
-      <a class="btn" href="#top" data-ev="free_click">Install the free version</a>
+      <div class="cmd"><span class="p">$</span><code id="install-cmd2">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd2" data-ev="copy_install_pricing">copy</button></div>
     </div>
     <div class="card pro">
       <h3 class="a">Pro</h3>
@@ -332,7 +334,7 @@ aider --model openai/meshmog</pre>
   <span class="tag">FAQ</span>
   <h2>Questions people ask first</h2>
   <details><summary>What do clan, raid, loadout and tier list mean?</summary><p>A clan is your invite-only group of machines. A loadout is what one machine brings: its GPU, its memory, and how much of it the owner is willing to lend. A raid is one model running across the clan right now. The tier list ranks models S through D by how fast your clan would run them.</p></details>
-  <details><summary>Why not offload to system RAM on one machine?</summary><p>That works, and if it is fast enough for you, use it. It is one machine and no friends required. meshmog is for when the model does not fit in one machine's memory at all, or when you would rather borrow a friend's GPU than run half the model on your CPU. I have not published a side by side of the two yet.</p></details>
+  <details><summary>Why not offload to system RAM on one machine?</summary><p>If you can, do that. I tested it: on my 5090 desktop, with 26 layers on the GPU and the other 14 on a 16-core CPU, this same model ran at 29 to 43 tokens a second. That beat the 16 to 27 I got splitting it across two machines over Wi-Fi. meshmog is for when the model does not fit in one machine's VRAM and RAM together, when the CPU is weak, or when the machine is a laptop with neither.</p></details>
   <details><summary>How is this different from running llama.cpp RPC myself?</summary><p>Underneath it is llama.cpp RPC. If you already script that by hand you know the chores: matching builds, opening ports, working out layer splits, restarting everything when a machine sleeps. meshmog does those, encrypts the links, and gives the friends who would never script any of that a browser app and an invite code.</p></details>
   <details><summary>What happens if you stop working on it?</summary><p>Your clan keeps running. The code is MIT licensed on GitHub, there is no server to shut down, and a Pro license is a file checked offline.</p></details>
   <details><summary>Do my friends need the same GPU as me?</summary><p>No. Nvidia cards and Apple Silicon Macs mix in one clan. My own test clan is an RTX 5090 Linux box and a Mac. Everyone does need the same llama.cpp build, which the first <b>meshmog up</b> downloads for you. The pinned release is listed in the README.</p></details>
