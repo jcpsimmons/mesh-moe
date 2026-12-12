@@ -17,7 +17,7 @@
 <script defer src="/_vercel/insights/script.js"></script>
 <style>
 :root {
-  --bg: #1a1a1a; --panel: #201f1e; --fg: #e8e6e3; --dim: #a09d98; --faint: #6b6863;
+  --bg: #1a1a1a; --panel: #201f1e; --fg: #e8e6e3; --dim: #a09d98; --faint: #8a8680;
   --accent: #d97757; --blue: #b1b9f9; --green: #4eba65; --red: #ff6b80; --yellow: #e5c07b;
   --line: #3a3835;
   --font: "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
@@ -136,8 +136,19 @@ footer a { color: var(--dim); }
   nav a.hide { display: none; }
   section { padding: 46px 0; }
   .cmd { width: 100%; }
-  .cmd code { flex: 1; }
+  .cmd code { flex: 1; white-space: normal; word-break: break-all; }
+  .hero .tag { display: none; }
+  .term { font-size: 11px; }
+  .term pre { padding: 12px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .chip { flex: none; }
+  #fits td:nth-child(2), #fits th:nth-child(2) { display: none; }
+  .rig .sum { margin-left: 0; width: 100%; }
 }
+.share { background: none; border: 0; color: var(--blue); padding: 0; font-size: 13px; }
+.share:hover { text-decoration: underline; }
+.after { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+td.w { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -153,78 +164,85 @@ footer a { color: var(--dim); }
 </nav>
 
 <header class="hero">
-  <span class="tag">Free and open source. Mac, Linux, and Windows through WSL2.</span>
+  <span class="tag">Free and open source. Apple Silicon Macs and Linux with Nvidia cards.</span>
   <h1>Your friends have GPUs.<br><em>Run the big model together.</em></h1>
-  <p class="lede">One gaming PC can't hold a 36 GB model. Your gaming PC plus your friend's MacBook can. meshmog pools the machines your group already owns into a clan, splits one open-weight model across them, and hands every member the same OpenAI-compatible API on their own localhost.</p>
+  <p class="lede">One machine can't hold the model you want. Yours plus a friend's can. meshmog splits one open-weight model across the machines your group already owns and gives every member the same OpenAI-compatible API on localhost.</p>
   <div class="cta">
     <div class="cmd"><span class="p">$</span><code id="install-cmd">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd" data-ev="copy_install_hero">copy</button></div>
     <a class="btn" href="https://github.com/jcpsimmons/meshmog" data-ev="github_hero">Read the source</a>
   </div>
-  <p class="fine">Then run <b>meshmog up</b>. No account, no cloud, no API key. The installer is <a href="install.sh">a short shell script you can read first</a>.</p>
+  <p class="fine">Then run <b>meshmog up</b>. No account, no API key. The installer is <a href="install.sh">a short shell script you can read first</a>. It puts one binary in ~/.local/bin, and builds it with Go if there is no prebuilt one for your platform. <button class="share" id="share" data-ev="share_link">On your phone? Send this page to your PC.</button></p>
 
   <div class="term" aria-label="A meshmog session">
     <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:9440, the app runs in your browser</span></div>
-<pre><span class="welcome"><span class="a">✻</span> Welcome to <b>meshmog</b>   <span class="f">clan: night shift · 2 machines · 53 GB pooled</span></span>
+<pre><span class="welcome"><span class="a">✻</span> Welcome to <b>meshmog</b>  <span class="f">clan: night shift · 2 machines</span></span>
 
 <span class="prompt">&gt; /raid qwen4-35b-a3b</span>
 
-<span class="g">⏺</span> <span class="w">Raid</span>(Qwen4-35B-A3B, 36 GB)
+<span class="g">⏺</span> <span class="w">Raid</span>(Qwen4-35B-A3B Q4_K_M)
   ⎿  <span class="g">ready</span>  loaded across 2 machines in 1m8s
 
-     machine        layers   weights
-     bigbox-5090    0-25     13.7 GB  <span class="a">████████</span><span class="f">░░░░</span>   RTX 5090
-     josh-mac       26-39     8.2 GB  <span class="a">████</span><span class="f">░░░░░░░░</span>   M4 Max, lending 20 GB
+     machine      layers  in GPU memory
+     bigbox-5090  0-25    13.7 GB <span class="a">████████</span><span class="f">░░░░</span>
+     josh-mac     26-39    8.2 GB <span class="a">████</span><span class="f">░░░░░░░░</span>
 
-<span class="prompt">&gt; write a haiku about pooled gpus</span>
+<span class="prompt">&gt; reverse a singly linked list in Go</span>
 
-<span class="g">⏺</span> <span class="w">Idle cards align,
-  one mind spread across silicon,
-  parallel thoughts ignite.</span>
-  ⎿  <span class="f">19.2 tok/s · served to every clan member at http://127.0.0.1:9440/v1</span></pre>
+<span class="g">⏺</span> <span class="w">func reverseList(head *ListNode) *ListNode {
+      var prev *ListNode
+      curr := head
+      for curr != nil {
+          next := curr.Next
+          curr.Next = prev
+          prev = curr
+          curr = next
+      }
+      return prev
+  }</span>
+  ⎿  <span class="f">24.4 tok/s · every clan member has this model
+     at http://127.0.0.1:9440/v1</span></pre>
   </div>
 
   <div class="stats">
-    <div><b>36 GB</b><span>model running on two machines that could not each hold it at the settings above</span></div>
-    <div><b>19 to 27</b><span>tokens per second, measured over ordinary home Wi-Fi</span></div>
-    <div><b>0 bytes</b><span>of model weights sent between machines. Each one reads its own copy.</span></div>
-    <div><b>2 sec</b><span>to notice a clanmate dropped. The raid rebuilds itself when they come back.</span></div>
+    <div><b>36 GB</b><span>model file. A Mac lending 20 GB cannot load it alone. Borrowing 13.7 GB from a friend's RTX 5090, it can.</span></div>
+    <div><b>16 to 27</b><span>tokens per second generating, over ordinary home Wi-Fi</span></div>
+    <div><b>200 tok/s</b><span>reading a prompt. A 4,700-token file took 23 seconds before the first word.</span></div>
+    <div><b>2 sec</b><span>to notice a clanmate dropped. The raid rebuilds when they come back.</span></div>
   </div>
-  <p class="fine" style="margin-top:12px">Those are my numbers from an RTX 5090 desktop and an M4 Max Mac with its share capped at 20 GB to stand in for a smaller machine. Yours will depend on your hardware and your network.</p>
+  <p class="fine" style="margin-top:12px">Those are my numbers, from an RTX 5090 Linux desktop and an M4 Max Mac that I capped at 20 GB to act like a smaller machine, at a 16k context. The terminal above is output from that session. Of the 36 GB file, 22 GB of layers sit in GPU memory and the rest is a lookup table llama.cpp reads from disk. Your numbers will depend on your hardware and your network.</p>
 </header>
 
-<section id="why">
-  <span class="tag">Why this exists</span>
-  <h2>The good open models got too big for one card</h2>
-  <p class="lede">The open-weight models worth using for real coding work run 30 to 60 GB. A 24 GB card runs them badly or not at all, and a pair of 5090s costs thousands of dollars before you buy the power supply to feed them.</p>
-  <p class="lede">Meanwhile there is a lot of memory sitting idle in your group chat. Somebody has a 4090 they game on two nights a week. Somebody has a 64 GB MacBook that mostly runs Slack. Added together, your friends already own the rig none of you can afford alone. meshmog is the software that adds it together.</p>
-  <div class="grid">
-    <div class="card"><span class="n">The cloud route</span><h3>Rent it by the token</h3><p>Fine until the bill shows up, the model gets swapped under you, or you want to send it code you would rather not upload.</p></div>
-    <div class="card"><span class="n">The hardware route</span><h3>Buy more cards</h3><p>Works great. Costs as much as a used car and heats your office like one.</p></div>
-    <div class="card" style="border-color:var(--accent)"><span class="n">The clan route</span><h3>Pool what you all have</h3><p>Everybody lends memory they are not using and everybody gets a model none of them could run solo. Free.</p></div>
+<section id="calc">
+  <span class="tag">Try it before you install</span>
+  <h2>What can your clan run?</h2>
+  <p class="lede">Add the machines you and your friends own. Not sure what you have? It is the GB number on your graphics card, or the memory in your Mac.</p>
+  <div class="calc">
+    <div class="pick">
+      <p>Add a machine:</p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="rig" id="rig"></div>
+    <div class="out">
+      <div class="verdict" id="verdict"></div>
+      <div class="scroll"><table id="fits"></table></div>
+      <p class="fine" style="margin:12px 0 0">Same memory math and model catalog as the app, at a 16k context. Longer contexts need more memory. The GB figure is the file each lending machine downloads once from Hugging Face, inside the app.</p>
+      <div class="after"><div class="cmd"><span class="p">$</span><code id="install-cmd4">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd4" data-ev="copy_install_calc">copy</button></div></div>
+    </div>
   </div>
 </section>
 
 <section id="how">
   <span class="tag">How it works</span>
-  <h2>Three steps, about five minutes</h2>
+  <h2>Three steps, then the model download</h2>
   <div class="grid">
-    <div class="card"><span class="n">1. Install</span><h3>Everyone runs one command</h3><p>The first <strong>meshmog up</strong> downloads a matching llama.cpp build, detects your hardware, and opens the app in your browser.</p><pre>curl -fsSL https://meshmog.pdl.wtf/install.sh | sh
+    <div class="card"><span class="n">1. Install</span><h3>Everyone runs one command</h3><p>The first <strong>meshmog up</strong> downloads a pinned llama.cpp build so every machine runs the same engine, detects your hardware, and opens the app in your browser.</p><pre>curl -fsSL https://meshmog.pdl.wtf/install.sh | sh
 meshmog up</pre></div>
     <div class="card"><span class="n">2. Form a clan</span><h3>Paste one invite code</h3><p>One person creates the clan and drops the invite in the group chat. Friends paste it. Machines find each other over your LAN or a Tailscale network.</p><pre>&gt; /create night shift
 &gt; /invite</pre></div>
-    <div class="card"><span class="n">3. Start a raid</span><h3>Pick from the tier list</h3><p>meshmog reads every member's hardware and ranks the models your clan can run, with a speed estimate. Pick one. It places the layers for you.</p><pre>&gt; /models
+    <div class="card"><span class="n">3. Start a raid</span><h3>Pick from the tier list</h3><p>meshmog reads every member's hardware and ranks the models your clan can run, with a speed estimate. Pick one. Each machine that lends memory downloads the model file once, then meshmog places the layers.</p><pre>&gt; /models
 &gt; /raid 1</pre></div>
   </div>
-  <div class="grid two" style="margin-top:16px">
-    <div class="card">
-      <h3>The vocabulary, if you don't play games</h3>
-      <dl style="margin-top:10px">
-        <dt>clan</dt><dd>Your group of machines. Invite only.</dd>
-        <dt>loadout</dt><dd>What a machine brings: GPU, VRAM or Mac memory, and how much of it the owner is willing to lend.</dd>
-        <dt>raid</dt><dd>One model running across the clan right now.</dd>
-        <dt>tier list</dt><dd>Models ranked S through D by how fast your clan would run them.</dd>
-      </dl>
-    </div>
+  <div class="grid" style="margin-top:16px;grid-template-columns:1fr">
     <div class="card">
       <h3>Then point your tools at localhost</h3>
       <p>Every member gets the raid's model at the same local address, so anything that speaks the OpenAI API works without knowing a clan exists: aider, Continue, Cline, Open WebUI, your own scripts.</p>
@@ -235,45 +253,47 @@ aider --model openai/meshmog</pre>
   </div>
 </section>
 
-<section id="calc">
-  <span class="tag">Try it before you install</span>
-  <h2>What can your clan run?</h2>
-  <p class="lede">Add the machines you and your friends own. This uses the same memory math and the same model catalog as the app.</p>
-  <div class="calc">
-    <div class="pick">
-      <p>Add a machine:</p>
-      <div class="chips" id="chips"></div>
-    </div>
-    <div class="rig" id="rig"></div>
-    <div class="out">
-      <div class="verdict" id="verdict"></div>
-      <div class="scroll"><table id="fits"></table></div>
-      <p class="fine" style="margin:12px 0 0">Every model here is open weight and downloads from Hugging Face inside the app. Each machine that lends memory keeps its own copy of the file.</p>
-    </div>
+<section id="why">
+  <span class="tag">Why this exists</span>
+  <h2>The good open models got too big for one card</h2>
+  <p class="lede">The open-weight models worth using for real coding work run 30 to 60 GB, and a pair of 5090s costs thousands of dollars. Meanwhile somebody in your group chat has a 4090 they game on two nights a week, and somebody has a 64 GB MacBook that mostly runs Slack. Added together, your friends already own the rig none of you can afford alone.</p>
+  <div class="grid">
+    <div class="card"><span class="n">The cloud route</span><h3>Rent it by the token</h3><p>Fine until the bill shows up, the model gets swapped under you, or you want to send it code you would rather not upload.</p></div>
+    <div class="card"><span class="n">The hardware route</span><h3>Buy more cards</h3><p>Works great. Costs as much as a used car and heats your office like one.</p></div>
+    <div class="card" style="border-color:var(--accent)"><span class="n">The clan route</span><h3>Pool what you all have</h3><p>Everybody lends memory they are not using and everybody gets a model none of them could run solo. Free.</p></div>
   </div>
+  <div class="card" style="margin-top:16px"><h3>It works for a small team too</h3><p>Put the office Macs and the one GPU box in a clan. The code your team sends to the model stays on machines you own, and every developer points their editor at localhost.</p></div>
 </section>
 
 <section id="under">
   <span class="tag">Under the hood</span>
   <h2>What it does, plainly</h2>
   <div class="grid two">
-    <div class="card"><h3>Splits the model by layer</h3><p>The engine is llama.cpp. The machine leading the raid runs the server and the others hold blocks of layers in their own memory. meshmog decides who holds what from each loadout, filling the leader first and then the fastest link.</p></div>
-    <div class="card"><h3>Weights stay on each disk</h3><p>A lender loads its share from its own copy of the model file. What crosses the network during a chat is the small stream of activations between layers, which is why this works over Wi-Fi at all.</p></div>
-    <div class="card"><h3>Encrypted and invite only</h3><p>Every machine has its own key. Connections between clanmates are mutual TLS 1.3 bound to those keys, and a machine without the clan secret gets refused. The API listens on localhost only.</p></div>
-    <div class="card"><h3>Survives people leaving</h3><p>Laptops close. When a lender drops, the raid notices in about two seconds, re-plans around whoever is left, and rebuilds when they return. The owner can also stop lending at any time with one setting.</p></div>
+    <div class="card"><h3>It is llama.cpp RPC with the hard parts done</h3><p>The machine leading the raid runs llama-server and the others hold blocks of layers through llama.cpp's RPC backend. meshmog adds what you would otherwise script by hand: invites, hardware detection, deciding who holds which layers, model downloads, rebuilding when someone drops, and the same local API for every member.</p></div>
+    <div class="card"><h3>Encrypted, invite only, loopback only</h3><p>llama.cpp's rpc-server was never meant to face a network, so meshmog binds it to 127.0.0.1 and carries its traffic through a mutual TLS 1.3 tunnel bound to each machine's key. A machine without the clan secret is refused. The app and API listen on localhost. Nobody has audited this yet, so read the source before you trust it with anything that matters.</p></div>
   </div>
   <h3 style="margin-top:34px">What it will not do</h3>
   <p>I would rather you hear this from me than find out after the install.</p>
-  <p><strong>It is slower than one big card.</strong> Every token crosses the network once per machine. On my two machines a split model runs at 19 to 27 tokens a second where the same model on a single large GPU would run several times faster. The point is running a model you otherwise could not run at all.</p>
-  <p><strong>Your clanmates are in the loop.</strong> The machine leading the raid sees the prompts, and machines holding layers see the numbers flowing through them. Form clans with people you would hand your laptop to.</p>
-  <p><strong>It wants a decent link.</strong> Same house or same city on a wired or good Wi-Fi connection is the sweet spot. A friend on hotel Wi-Fi three time zones away will drag the whole raid down, and the tier list will tell you so before you start.</p>
-  <p><strong>Windows runs through WSL2 for now.</strong> A native build is on the list.</p>
+  <p><strong>It is slower than one big card.</strong> Every token crosses the network once per machine. If one of your machines can hold the whole model, run it there. This is for the model that does not fit.</p>
+  <p><strong>Long prompts take a while to read.</strong> I measured about 200 tokens a second of prompt processing, so pasting a big file means a wait before the first word.</p>
+  <p><strong>Your clanmates are in the loop.</strong> The machine leading the raid sees the prompts. A machine holding layers sees the numbers flowing through them and could change them. Form clans with people you would hand your laptop to.</p>
+  <p><strong>Everyone downloads the model.</strong> Each lending machine needs its own copy of the file, even to hold a third of it. Weights never cross the network, which is why this works over Wi-Fi, and the price is disk space.</p>
+  <p><strong>It wants a decent link.</strong> Same house or same city is best. Friends farther apart can connect over Tailscale and it works, only slower. The tier list estimates the speed before you start.</p>
+  <p><strong>No native Windows yet.</strong> It should run inside WSL2, where Linux can see an Nvidia card, but I have not tested that myself.</p>
 </section>
+
+
+
+
+
+
+
+
 
 <section id="pricing">
   <span class="tag">Pricing</span>
-  <h2>Free for a squad. $30 a month for a guild.</h2>
-  <p class="lede">The open source version is the whole product for a group of four. Pro is for bigger clans and heavier use, and one license covers every member, so nobody else pays anything.</p>
+  <h2>Free for up to 4 machines. $30 a month for up to 16.</h2>
+  <p class="lede">The open source version is the whole product for a clan of four. Five or more machines needs Pro. One license covers every member, so nobody else pays anything.</p>
   <div class="price">
     <div class="card">
       <h3>Open source</h3>
@@ -284,22 +304,22 @@ aider --model openai/meshmog</pre>
         <li>Automatic layer placement and tier list</li>
         <li>Local OpenAI-compatible API for every member</li>
         <li>Browser app and full CLI</li>
-        <li>Self-healing raids</li>
+        <li>Raids that rebuild when a machine returns</li>
       </ul>
-      <div class="cmd" style="border-color:var(--line)"><span class="p">$</span><code id="install-cmd2">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd2" data-ev="copy_install_pricing">copy</button></div>
+      <div class="cmd"><span class="p">$</span><code id="install-cmd2">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd2" data-ev="copy_install_pricing">copy</button></div>
     </div>
     <div class="card pro">
       <h3 class="a">Pro</h3>
       <div class="amt">$30 <small>per clan, per month</small></div>
       <ul>
         <li>Clans of up to <strong>16 machines</strong></li>
-        <li><strong>Parallel slots.</strong> Up to four people generate at once. Two slots gave me 38 tokens a second combined.</li>
+        <li><strong>Parallel slots.</strong> Up to four people generate at once where the free version queues them. Two slots gave me 38 tokens a second combined on my two machines.</li>
         <li><strong>Auto-tune.</strong> It benchmarks each way of placing the model on your hardware and keeps the fastest.</li>
         <li><strong>Fair-share ledger.</strong> It shows who used how many tokens and who lent how much GPU time.</li>
         <li>One license covers the whole clan. Split four ways it is $7.50 each.</li>
       </ul>
-      <a class="btn solid" href="mailto:master@drjoshcsimmons.com?subject=meshmog%20Pro&body=Clan%20name%3A%0AHow%20many%20machines%3A" data-ev="pro_click">Get Pro</a>
-      <p class="fine" style="margin:12px 0 0">Start on the free version. You will know when you need this.</p>
+      <a class="btn solid" href="mailto:master@drjoshcsimmons.com?subject=meshmog%20Pro&body=Clan%20name%3A%0AHow%20many%20machines%3A" data-ev="pro_click">Request a Pro license</a>
+      <p class="fine" style="margin:12px 0 0">Checkout is not live yet. Email your clan name and machine count and you get an invoice and a license file back. The license is checked offline, so there is no account.</p>
     </div>
   </div>
 </section>
@@ -307,13 +327,17 @@ aider --model openai/meshmog</pre>
 <section id="faq">
   <span class="tag">FAQ</span>
   <h2>Questions people ask first</h2>
-  <details><summary>Do my friends need the same GPU as me?</summary><p>No. Nvidia cards and Apple Silicon Macs mix in one clan. My own test clan is an RTX 5090 Linux box and a Mac. Everyone does need the same llama.cpp build, which the installer pins for you.</p></details>
-  <details><summary>Does it work if we are not on the same network?</summary><p>Yes, with a private network like Tailscale between you, or a forwarded port. meshmog measures every path between two machines and uses the fastest one. Closer is faster.</p></details>
+  <details><summary>What do clan, raid, loadout and tier list mean?</summary><p>A clan is your invite-only group of machines. A loadout is what one machine brings: its GPU, its memory, and how much of it the owner is willing to lend. A raid is one model running across the clan right now. The tier list ranks models S through D by how fast your clan would run them.</p></details>
+  <details><summary>Why not offload to system RAM on one machine?</summary><p>That works, and if it is fast enough for you, use it. It is one machine and no friends required. meshmog is for when the model does not fit in one machine's memory at all, or when you would rather borrow a friend's GPU than run half the model on your CPU. I have not published a side by side of the two yet.</p></details>
+  <details><summary>How is this different from running llama.cpp RPC myself?</summary><p>Underneath it is llama.cpp RPC. If you already script that by hand you know the chores: matching builds, opening ports, working out layer splits, restarting everything when a machine sleeps. meshmog does those, encrypts the links, and gives the friends who would never script any of that a browser app and an invite code.</p></details>
+  <details><summary>What happens if you stop working on it?</summary><p>Your clan keeps running. The code is MIT licensed on GitHub, there is no server to shut down, and a Pro license is a file checked offline.</p></details>
+  <details><summary>Do my friends need the same GPU as me?</summary><p>No. Nvidia cards and Apple Silicon Macs mix in one clan. My own test clan is an RTX 5090 Linux box and a Mac. Everyone does need the same llama.cpp build, which the first <b>meshmog up</b> downloads for you.</p></details>
+  <details><summary>Does it work if we are not on the same network?</summary><p>Yes, with a private network like Tailscale between you, or a forwarded port. It works, and it is slower than sharing a network. When two machines can reach each other more than one way, meshmog times each path and uses the fastest.</p></details>
   <details><summary>Will it wreck my frame rate while I'm gaming?</summary><p>Turn sharing off in settings before you queue up and your card is yours again. You can also cap how many GB you lend so there is always headroom.</p></details>
   <details><summary>Can a clanmate read my prompts?</summary><p>The person whose machine leads the raid could, in the same way the admin of any server could. Nothing leaves the clan and nothing touches a meshmog server, because there isn't one. Pick your clan accordingly.</p></details>
   <details><summary>How is this different from Ollama or LM Studio?</summary><p>Those run a model on one machine, and they are good at it. meshmog is for the model that does not fit on one machine. If everything you want already fits on your card, you do not need this.</p></details>
   <details><summary>Which models can it run?</summary><p>Any single-file GGUF that llama.cpp supports. The built-in catalog covers 18 current open-weight models with verified downloads, including Qwen coder models, gpt-oss, Gemma, Kimi, GLM, and Devstral. Sparse mixture-of-experts models are the best fit because only a few billion weights are active per token, which keeps a split model quick.</p></details>
-  <details><summary>What does it cost to run?</summary><p>Electricity. The free tier has no account and no telemetry in the app. Pro is a signed license file checked offline.</p></details>
+  <details><summary>What does it cost to run?</summary><p>Electricity, and disk space for the model files. The free version has no account and no telemetry in the app. Pro is a signed license file checked offline.</p></details>
   <details><summary>Who makes this?</summary><p>Dr. Josh C. Simmons at Plausible Deniability Labs. The code is all on GitHub, so you can check anything this page says against the source.</p></details>
 </section>
 
@@ -322,7 +346,7 @@ aider --model openai/meshmog</pre>
   <p class="lede">Install it, send them the invite, and find out what the two of you can run tonight.</p>
   <div class="cta">
     <div class="cmd"><span class="p">$</span><code id="install-cmd3">curl -fsSL https://meshmog.pdl.wtf/install.sh | sh</code><button class="copy" data-copy="install-cmd3" data-ev="copy_install_final">copy</button></div>
-    <a class="btn" href="https://github.com/jcpsimmons/meshmog" data-ev="github_final">Star it on GitHub</a>
+    <a class="btn" href="https://github.com/jcpsimmons/meshmog" data-ev="github_final">Read the source</a>
   </div>
 </section>
 
@@ -344,6 +368,12 @@ aider --model openai/meshmog</pre>
       b.textContent = "copied"; setTimeout(function () { b.textContent = "copy"; }, 1600);
     });
   });
+  var sh = document.getElementById("share");
+  if (sh) sh.addEventListener("click", function () {
+    var u = "https://meshmog.pdl.wtf/";
+    if (navigator.share) navigator.share({ title: "meshmog", url: u }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { sh.textContent = "Link copied. Paste it wherever you will see it at your PC."; });
+  });
   document.querySelectorAll("[data-ev]").forEach(function (el) {
     el.addEventListener("click", function () { window.va("event", { name: el.dataset.ev }); });
   });
@@ -353,7 +383,7 @@ aider --model openai/meshmog</pre>
   // 94% of that less 0.5 GB per machine. A model needs its file plus ~1.1 GB
   // of context.
   var PRESETS = [
-    ["RTX 3060 12 GB", 12, 0], ["RTX 4060 Ti 16 GB", 16, 0], ["RTX 3090 / 4090 24 GB", 24, 0], ["RTX 5090 32 GB", 32, 0],
+    ["Nvidia 8 GB (3070, 4060)", 8, 0], ["Nvidia 12 GB (3060, 4070)", 12, 0], ["Nvidia 16 GB (4060 Ti, 4080)", 16, 0], ["Nvidia 24 GB (3090, 4090)", 24, 0], ["Nvidia 32 GB (5090)", 32, 0],
     ["Mac 16 GB", 16, 1], ["Mac 24 GB", 24, 1], ["Mac 36 GB", 36, 1], ["Mac 64 GB", 64, 1], ["Mac 128 GB", 128, 1]
   ];
   // [name, kind, [[quant, GB] small to large]]
@@ -370,7 +400,7 @@ aider --model openai/meshmog</pre>
     ["gpt-oss-120b", "general, sparse", [["MXFP4", 63.4]]],
     ["MiniMax-M2 229B", "coding, sparse", [["IQ2_M", 74.8], ["IQ4_NL", 129.0]]]
   ];
-  var rig = [3, 5]; // 5090 + Mac 24 GB to start
+  var rig = [1, 2]; // a 12 GB card and a 16 GB card to start
   var lend = function (p) { return Math.max(0, p[2] ? p[1] * 0.75 - 4.3 : p[1] - 1.6); };
   var usable = function (g) { return Math.max(0, g * 0.94 - 0.5); };
   var best = function (cap, qs) { var r = null; qs.forEach(function (q) { if (q[1] + 1.1 <= cap) r = q; }); return r; };
@@ -393,7 +423,7 @@ aider --model openai/meshmog</pre>
       var s = best(solo, m[2]), c = best(pool, m[2]), cell;
       if (!c) cell = '<span class="pill no">out of reach</span> <span class="f">needs ' + Math.ceil(m[2][0][1] + 1.1 - pool) + " GB more</span>";
       else if (!s) { gained++; cell = '<span class="pill clan">clan only</span> <b>' + c[0] + "</b> " + c[1] + " GB"; }
-      else if (c[1] > s[1]) { upgraded++; cell = '<span class="pill clan">better with clan</span> <b>' + c[0] + "</b> " + c[1] + ' GB <span class="f">, solo tops out at ' + s[0] + "</span>"; }
+      else if (c[1] > s[1]) { upgraded++; cell = '<span class="pill clan">better with clan</span> <b>' + c[0] + "</b> " + c[1] + ' GB<span class="f">, solo tops out at ' + s[0] + "</span>"; }
       else cell = '<span class="pill solo">fits solo</span> <b>' + s[0] + "</b> " + s[1] + " GB";
       rows += '<tr><td class="w">' + m[0] + "</td><td>" + m[1] + "</td><td>" + cell + "</td></tr>";
     });

@@ -50,20 +50,18 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 installed=""
 say "Downloading $asset"
 if fetch "$base/$asset" "$tmp/$asset" 2>/dev/null; then
-  # Verify against the release checksums when they are published.
-  if fetch "$base/checksums.txt" "$tmp/checksums.txt" 2>/dev/null; then
-    want="$(grep " $asset\$" "$tmp/checksums.txt" | cut -d ' ' -f 1)"
-    if have sha256sum; then
-      got="$(sha256sum "$tmp/$asset" | cut -d ' ' -f 1)"
-    elif have shasum; then
-      got="$(shasum -a 256 "$tmp/$asset" | cut -d ' ' -f 1)"
-    else
-      got=""
-    fi
-    if [ -n "$want" ] && [ -n "$got" ] && [ "$want" != "$got" ]; then
-      die "checksum mismatch for $asset"
-    fi
+  # A release binary must match the published checksum. No checksum, no install.
+  fetch "$base/checksums.txt" "$tmp/checksums.txt" 2>/dev/null || die "could not download checksums.txt for this release"
+  want="$(grep " $asset\$" "$tmp/checksums.txt" | cut -d ' ' -f 1)"
+  if have sha256sum; then
+    got="$(sha256sum "$tmp/$asset" | cut -d ' ' -f 1)"
+  elif have shasum; then
+    got="$(shasum -a 256 "$tmp/$asset" | cut -d ' ' -f 1)"
+  else
+    die "need sha256sum or shasum to verify the download"
   fi
+  [ -n "$want" ] || die "no checksum listed for $asset"
+  [ "$want" = "$got" ] || die "checksum mismatch for $asset"
   tar -xzf "$tmp/$asset" -C "$tmp" meshmog
   mkdir -p "$BIN_DIR"
   mv "$tmp/meshmog" "$BIN_DIR/meshmog"
@@ -86,5 +84,4 @@ esac
 
 say ""
 say "Next:"
-say "  meshmog engine install   # download the llama.cpp engine"
-say "  meshmog up               # start meshmog and open the app"
+say "  meshmog up    # downloads the llama.cpp engine on first run, then opens the app"
