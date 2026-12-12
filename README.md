@@ -104,6 +104,8 @@ What happens:
    because a peer restarted), the daemon rediscovers peers, restages and
    reloads, typically in under a minute.
 
+![mesh-moe graph](docs/graph.gif)
+
 `mesh-moe graph` draws the swarm live in the terminal: a box per node (GPU,
 API, what it holds, VRAM), links with animated traffic (rates, totals, RPC
 frames, RTT), the per-layer placement map, the last generation's speed, and a
