@@ -36,7 +36,8 @@ func Start(name, bin string, args, env []string, logPath string) (*Proc, error) 
 		return nil, err
 	}
 	cmd := exec.Command(bin, args...)
-	cmd.Env = append(os.Environ(), env...)
+	binDir := filepath.Dir(bin)
+	cmd.Env = append(withLibDir(os.Environ(), binDir), env...)
 	cmd.Stdout, cmd.Stderr = lf, lf
 	cmd.SysProcAttr = sysProcAttr()
 	fmt.Fprintf(lf, "# %s %s\n", bin, strings.Join(args, " "))
@@ -144,4 +145,39 @@ func FreePort() (int, error) {
 	}
 	defer l.Close()
 	return l.Addr().(*net.TCPAddr).Port, nil
+}
+
+// withLibDir prepends dir to LD_LIBRARY_PATH and DYLD_LIBRARY_PATH so moved
+// llama.cpp builds still resolve sibling libggml / libllama shared libraries.
+func withLibDir(env []string, dir string) []string {
+	out := make([]string, 0, len(env)+2)
+	seen := map[string]bool{}
+	for _, kv := range env {
+		switch {
+		case strings.HasPrefix(kv, "LD_LIBRARY_PATH="):
+			seen["LD_LIBRARY_PATH"] = true
+			v := strings.TrimPrefix(kv, "LD_LIBRARY_PATH=")
+			if v != "" {
+				kv = "LD_LIBRARY_PATH=" + dir + ":" + v
+			} else {
+				kv = "LD_LIBRARY_PATH=" + dir
+			}
+		case strings.HasPrefix(kv, "DYLD_LIBRARY_PATH="):
+			seen["DYLD_LIBRARY_PATH"] = true
+			v := strings.TrimPrefix(kv, "DYLD_LIBRARY_PATH=")
+			if v != "" {
+				kv = "DYLD_LIBRARY_PATH=" + dir + ":" + v
+			} else {
+				kv = "DYLD_LIBRARY_PATH=" + dir
+			}
+		}
+		out = append(out, kv)
+	}
+	if !seen["LD_LIBRARY_PATH"] {
+		out = append(out, "LD_LIBRARY_PATH="+dir)
+	}
+	if !seen["DYLD_LIBRARY_PATH"] {
+		out = append(out, "DYLD_LIBRARY_PATH="+dir)
+	}
+	return out
 }

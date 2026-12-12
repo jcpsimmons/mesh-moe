@@ -1,548 +1,718 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>meshmog | VRAM-maxxing hybrid-MoE inference</title>
-  <meta name="description" content="Pool spare GPUs over mTLS. Keep the dense MoE backbone local, ship sparse experts or layers to peer GPUs, and farm terminal aura.">
-  <style>
-    :root {
-      --bg: #14161f;
-      --panel: #1b1e2b;
-      --panel-2: #10121a;
-      --border: #2c3147;
-      --text: #e6e9f5;
-      --muted: #939bb8;
-      --cyan: #5fd7ff;
-      --coral: #ff875f;
-      --green: #afd75f;
-      --red: #ff5f5f;
-      --yellow: #ffd75f;
-      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    }
+<meta charset="utf-8">
+<title>meshmog | VRAM-maxxing hybrid-MoE inference</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Pool spare GPUs over key-bound mTLS. Keep the dense MoE backbone local, ship sparse experts or layers to peer GPUs, and farm terminal aura.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://meshmog.pdl.wtf/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+/* meshmog.pdl.wtf: Murphy NeoVim (pure #000 Lab Spec Matrix, matching basedbench.pdl.wtf).
+   Headline font: "BigBlue Terminal" by VileR (int10h.org), CC BY-SA 4.0, see fonts/LICENSE.txt. */
+@font-face {
+  font-family: "bbt437";
+  src: url("fonts/bbt437.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --bg: #000;
+  --panel: #060606;
+  --panel-hi: #0d0d0d;
+  --fg: #87ff87;
+  --dim: #9a9a9a;
+  --muted: #666;
+  --line: #2a2a2a;
+  --line-hi: #444;
+  --white: #fff;
+  --magenta: #ff00ff;
+  --cyan: #00d7d7;
+  --orange: #ffa700;
+  --yellow: #ffd700;
+  --red: #ff5f5f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  max-width: 1140px;
+  padding: 12px 20px 56px;
+  background: var(--bg);
+  color: var(--dim);
+  font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+a { color: var(--cyan); text-underline-offset: 3px; }
+a:hover { color: var(--white); }
+a:focus-visible, summary:focus-visible, button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+p { margin: 0 0 11px; }
+code {
+  color: var(--white);
+  background: #0f0f0f;
+  border: 1px solid #1e1e1e;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 0.94em;
+}
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 
-    * { box-sizing: border-box; }
+/* NeoVim bufferline */
+.bufbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #080808;
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.bufs { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.bufs a { color: var(--muted); text-decoration: none; }
+.bufs a:hover { color: var(--white); }
+.bufs a.active { color: var(--fg); font-weight: 600; }
+.buf-meta { color: var(--magenta); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 14px;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-    }
+/* Top bar */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.brandline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand {
+  font-family: "bbt437", ui-monospace, monospace;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 16px;
+  letter-spacing: .04em;
+}
+.by { font-size: 12px; color: #777; }
+.by a { color: #999; }
+.top nav { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.top nav a { color: var(--dim); text-decoration: none; padding: 4px 0; font-size: 12.5px; }
+.top nav a:hover { color: var(--white); }
+.top nav a[aria-current=page] { color: var(--white); border-bottom: 2px solid var(--fg); }
 
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 12px 28px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.art {
+  margin: 0;
+  color: var(--magenta);
+  font-family: Menlo, "SF Mono", ui-monospace, Consolas, monospace;
+  font-size: min(11.5px, calc((100vw - 40px) / 51 / 0.605));
+  line-height: 1.1;
+  overflow: hidden;
+  white-space: pre;
+  animation: artglitch 1.8s steps(1, end) infinite, artcrt 2.2s linear infinite;
+}
+@keyframes artglitch {
+  0%, 88%, 100% { text-shadow: none; transform: none; }
+  90% { text-shadow: -3px 0 var(--cyan), 3px 0 var(--red); transform: translateX(2px); }
+  92% { text-shadow: 3px 0 var(--cyan), -3px 0 var(--fg); transform: translateX(-3px) skewX(-5deg); }
+  94% { text-shadow: -2px 0 var(--red), 2px 0 var(--cyan); transform: translateX(1px); }
+}
+@keyframes artcrt {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px rgba(255,0,255,.75)) drop-shadow(0 0 9px rgba(255,0,255,.35)); }
+  50% { filter: drop-shadow(0 0 5px rgba(255,0,255,.95)) drop-shadow(0 0 14px rgba(255,0,255,.55)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art { filter: drop-shadow(0 0 3px rgba(255,0,255,.75)); }
+  * { animation: none !important; transition: none !important; }
+}
+.hero-meta { min-width: 0; }
+.def {
+  margin: 0 0 8px;
+  padding-left: 11px;
+  border-left: 2px solid var(--magenta);
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.def b { font-weight: 600; color: var(--fg); }
+.def i { color: #777; margin-left: 5px; }
+.def .meaning { color: #d8d8d8; margin-left: 6px; }
+h1.tag {
+  font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--white);
+  margin: 0;
+  display: inline;
+}
+.sub { color: var(--dim); font-size: 12.5px; margin-left: 8px; }
 
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 28px 20px 80px;
-    }
+/* Specbar */
+.specbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 12px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: #888;
+}
+.spec-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; text-transform: uppercase; }
+.spec-left b { color: var(--white); font-weight: 600; }
+.spec-left .hi b { color: var(--fg); }
+.spec-left .mag b { color: var(--magenta); text-shadow: 0 0 6px rgba(255,0,255,.55); }
+.spec-left .dot { color: #3a3a3a; }
+.spec-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: #999; }
+.sw-hi { color: var(--fg); }
+.sw-mid { color: var(--yellow); }
+.sw-lo { color: var(--red); }
 
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 18px;
-      margin-bottom: 32px;
-      border-bottom: 1px solid var(--border);
-    }
+/* Section headers */
+h2 {
+  font-family: "bbt437", ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: var(--fg);
+  margin: 34px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+h2 .cmd-hint {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--orange);
+  letter-spacing: 0;
+}
+h3 {
+  font-size: 13px;
+  color: var(--cyan);
+  margin: 18px 0 6px;
+  font-weight: 600;
+}
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-      color: #fff;
-    }
+/* Terminal code panels */
+.term {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin: 10px 0 16px;
+}
+.term-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px;
+  background: #0a0a0a;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: #888;
+}
+.term-bar .title { color: var(--fg); }
+.copy-btn {
+  background: #000;
+  color: var(--cyan);
+  border: 1px solid var(--line-hi);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.copy-btn:hover { background: var(--cyan); color: #000; border-color: var(--cyan); }
+.term pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #e2e2e2;
+  background: #020202;
+}
+.term .c-com { color: #666; }
 
-    .dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-    }
+/* Media captures */
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 14px 0 18px;
+}
+figure.win {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+figure.win img { display: block; width: 100%; height: auto; }
+figure.win figcaption {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+}
+figure.win figcaption strong { color: var(--white); }
 
-    .nav-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 13px;
-    }
+/* Tables */
+.tbl-wrap { overflow-x: auto; margin: 10px 0 18px; border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; background: #000; font-size: 12.5px; }
+thead th {
+  background: #080808;
+  color: #777;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #3a3a3a;
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #191919; }
+tbody tr:hover { background: #0b0b0b; }
+tbody td, tbody th { padding: 8px 10px; text-align: left; vertical-align: top; font-weight: 400; }
+tbody th { color: var(--fg); font-weight: 600; white-space: nowrap; }
 
-    .nav-links a { color: var(--muted); }
-    .nav-links a:hover { color: var(--cyan); }
+.tag-hi { color: var(--fg); font-weight: 600; }
+.tag-mid { color: var(--yellow); font-weight: 600; }
+.tag-lo { color: var(--red); font-weight: 600; }
+.tag-cy { color: var(--cyan); font-weight: 600; }
 
-    h1 {
-      font-size: clamp(26px, 4.5vw, 38px);
-      line-height: 1.15;
-      margin: 0 0 14px;
-      color: #fff;
-      letter-spacing: -0.02em;
-    }
+/* Collapsible Murphy details (from basedbench method.html) */
+.sec-frame {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin: 12px 0 20px;
+}
+.sec { border-bottom: 1px solid var(--line); }
+.sec:last-child { border-bottom: 0; }
+.sec > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--fg);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary:hover { background: var(--panel-hi); color: var(--white); }
+.sec > summary::before { content: "+"; color: #666; width: 22px; flex: none; }
+.sec[open] > summary::before { content: "-"; color: var(--fg); }
+.sec[open] > summary { color: var(--white); background: #091109; }
+.sec .more {
+  padding: 12px 16px 14px 36px;
+  max-width: 78ch;
+  border-top: 1px dashed #222;
+  color: #ccc;
+}
 
-    h1 span { color: var(--cyan); }
+.callout {
+  padding: 11px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--orange);
+  margin: 14px 0 18px;
+  color: #ccc;
+  font-size: 12.5px;
+}
+.callout strong { color: var(--orange); }
 
-    h2 {
-      font-size: 18px;
-      margin: 44px 0 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-      color: #fff;
-    }
+/* CTA row */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin: 14px 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  background: var(--fg);
+  color: #000;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.btn:hover { background: var(--white); color: #000; }
+.btn.ghost { background: #000; color: var(--cyan); border: 1px solid var(--line-hi); }
+.btn.ghost:hover { border-color: var(--cyan); background: var(--cyan); color: #000; }
 
-    h2 .tag {
-      color: var(--coral);
-      font-weight: 400;
-      font-size: 13px;
-      margin-left: 8px;
-    }
+/* NeoVim statusline */
+.statusline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  border: 1px solid var(--line);
+  background: #080808;
+  font-size: 11.5px;
+}
+.st-left, .st-right { display: flex; align-items: center; flex-wrap: wrap; }
+.st-mode { background: var(--fg); color: #000; font-weight: 700; padding: 3px 10px; }
+.st-file { padding: 3px 10px; color: var(--white); }
+.st-ro { color: var(--orange); padding-right: 10px; }
+.st-info { padding: 3px 10px; color: #888; }
+.st-pos { background: var(--magenta); color: #000; font-weight: 700; padding: 3px 10px; }
 
-    h3 {
-      font-size: 14px;
-      margin: 22px 0 8px;
-      color: var(--cyan);
-    }
+/* Footer */
+.foot {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: #777;
+}
+.foot .janus { display: block; width: 68px; height: auto; margin: 0 0 12px; opacity: .88; }
+.foot p { margin: 0 0 8px; }
+.footlinks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
+.footlinks a { color: var(--cyan); display: inline-flex; align-items: center; min-height: 28px; }
+.foot-meta { font-size: 11px; color: #555; }
 
-    p { margin: 0 0 14px; color: var(--text); }
-    .muted { color: var(--muted); }
-
-    .hero {
-      padding: 22px 24px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 16px;
-    }
-
-    .pill {
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 4px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .pill strong { color: var(--green); font-weight: 600; }
-
-    .code-wrap {
-      position: relative;
-      margin: 14px 0 18px;
-    }
-
-    pre {
-      margin: 0;
-      padding: 14px 16px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow-x: auto;
-      font-size: 13px;
-      line-height: 1.55;
-      color: #dce2f7;
-    }
-
-    code {
-      font-family: var(--mono);
-      background: rgba(95, 215, 255, 0.08);
-      color: var(--cyan);
-      padding: 1px 5px;
-      border-radius: 3px;
-      font-size: 0.93em;
-    }
-
-    pre code {
-      background: none;
-      color: inherit;
-      padding: 0;
-      font-size: inherit;
-    }
-
-    .copy-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 3px 8px;
-      font-family: var(--mono);
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .copy-btn:hover {
-      color: #fff;
-      border-color: var(--cyan);
-    }
-
-    .media-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
-      margin: 18px 0;
-    }
-
-    figure {
-      margin: 0;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    figure img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    figcaption {
-      padding: 10px 14px;
-      font-size: 12px;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 14px 0 20px;
-      font-size: 13px;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-
-    .badge {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 3px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .b-chad { background: rgba(175, 215, 95, 0.14); color: var(--green); }
-    .b-mid { background: rgba(255, 215, 95, 0.14); color: var(--yellow); }
-    .b-cooked { background: rgba(255, 95, 95, 0.16); color: var(--red); }
-    .b-cyan { background: rgba(95, 215, 255, 0.14); color: var(--cyan); }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 14px;
-      margin: 16px 0;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 14px 16px;
-    }
-
-    .card h3 { margin-top: 0; }
-    .card p:last-child { margin-bottom: 0; font-size: 13px; color: var(--muted); }
-
-    .callout {
-      padding: 13px 16px;
-      background: var(--panel);
-      border-left: 3px solid var(--coral);
-      border-radius: 0 6px 6px 0;
-      margin: 16px 0;
-      font-size: 13px;
-    }
-
-    footer {
-      margin-top: 56px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-  </style>
+@media (max-width: 780px) {
+  .hero { grid-template-columns: 1fr; }
+}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <div class="brand"><span class="dot"></span> meshmog</div>
-      <div class="nav-links">
-        <a href="#quickstart">quickstart</a>
-        <a href="#gpu">gpu split</a>
-        <a href="#commands">commands</a>
-        <a href="#benchmarks">benchmarks</a>
-        <a href="#slang">slang map</a>
-        <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md">contributing</a>
-        <a href="https://github.com/jcpsimmons/meshmog">github</a>
-      </div>
-    </nav>
 
-    <section class="hero">
-      <h1>Pool your spare GPUs. <span>Mog the cloud.</span></h1>
-      <p>
-        Renting closed APIs per token just to get scolded by a wokescold refusal filter is cringe.
-        Being blackpilled into thinking you need an H100 rack is cope.
-        <code>meshmog</code> keeps a Mixture-of-Experts model's dense backbone on your local box
-        and splits the sparse experts or whole transformer layers across peer GPUs over key-bound mTLS.
-      </p>
-      <div class="pills">
-        <span class="pill"><strong>backend:</strong> llama.cpp (Metal + CUDA)</span>
-        <span class="pill"><strong>larp mode:</strong> pure-Go synthetic MoE</span>
-        <span class="pill"><strong>transport:</strong> mTLS 1.3 + peer allowlist</span>
-        <span class="pill"><strong>security:</strong> Merkle + TOPLOC glowie audits</span>
-      </div>
-    </section>
+<div class="bufbar" aria-label="Neovim buffers">
+  <div class="bufs">
+    <a class="active" href="#top">1: README.md*</a>
+    <a href="#quickstart">2: quickstart.sh</a>
+    <a href="#gpu">3: gpu_split.sh</a>
+    <a href="#commands">4: commands.go</a>
+    <a href="#benchmarks">5: benchmarks.tsv</a>
+    <a href="#architecture">6: protocol.md</a>
+  </div>
+  <span class="buf-meta">:set bg=dark | murphy</span>
+</div>
 
-    <section id="quickstart">
-      <h2>Quick start <span class="tag">// get redpilled in 60 seconds</span></h2>
-      <p>Build the binary, drop <code>meshmog</code> into your <code>PATH</code>, and verify every test passes over real local mTLS:</p>
-      <div class="code-wrap">
-        <button class="copy-btn" data-copy>copy</button>
-        <pre><code>git clone https://github.com/jcpsimmons/meshmog.git
+<header class="top" id="top">
+  <div class="brandline">
+    <a class="brand" href="/">meshmog</a>
+    <span class="by">by <a href="https://pdl.wtf" rel="noopener">Plausible Deniability Labs</a></span>
+  </div>
+  <nav aria-label="Main">
+    <a href="#quickstart" aria-current="page">Docs</a>
+    <a href="#gpu">GPU Split</a>
+    <a href="#commands">Commands</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">Contributing</a>
+    <a href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <pre class="art" aria-label="MESHMOG">███╗   ███╗███████╗███████╗██╗  ██╗███╗   ███╗ ██████╗  ██████╗
+████╗ ████║██╔════╝██╔════╝██║  ██║████╗ ████║██╔═══██╗██╔════╝
+██╔████╔██║█████╗  ███████╗███████║██╔████╔██║██║   ██║██║  ███╗
+██║╚██╔╝██║██╔══╝  ╚════██║██╔══██║██║╚██╔╝██║██║   ██║██║   ██║
+██║ ╚═╝ ██║███████╗███████║██║  ██║██║ ╚═╝ ██║╚██████╔╝╚██████╔╝
+╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝ ╚═════╝  ╚═════╝</pre>
+    <div class="hero-meta">
+      <p class="def"><b>meshmog</b> <i>v., n.</i> <span class="meaning">to pool spare GPUs across your network over mutual TLS so a 35B MoE model runs on hardware you own instead of rented cloud APIs.</span></p>
+      <h1 class="tag">VRAM-maxxing hybrid-MoE inference.</h1>
+      <span class="sub">Dense backbone local. Sparse experts or layers across the swarm. Zero API keys, zero wokescold filters.</span>
+    </div>
+  </section>
+
+  <div class="specbar">
+    <div class="spec-left">
+      <span class="hi">CMD: <b>meshmog</b></span><span class="dot">·</span>
+      <span>GPU: <b>llama.cpp (Metal + CUDA)</b></span><span class="dot">·</span>
+      <span>LARP: <b>pure-Go MoE</b></span><span class="dot">·</span>
+      <span class="mag">WIRE: <b>mTLS 1.3 + Merkle + TOPLOC</b></span><span class="dot">·</span>
+      <span>LICENSE: <b>MIT</b></span>
+    </div>
+    <div class="spec-key">
+      <span class="sw-hi">■ gigachad</span>
+      <span class="sw-mid">■ mid</span>
+      <span class="sw-lo">■ cooked (glowie)</span>
+    </div>
+  </div>
+
+  <p>Paying closed cloud APIs per token to get lectured by an NPC refusal filter is cringe. Being blackpilled into thinking you need an H100 rack is cope. <code>meshmog</code> keeps the dense generalist core of a Mixture-of-Experts model (embeddings, attention, routers, shared experts) on your local machine and splits the sparse experts or transformer layers across peer GPUs over key-bound mTLS.</p>
+
+  <div class="cta">
+    <a class="btn" href="#quickstart">:!make install</a>
+    <a class="btn ghost" href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub Repo</a>
+    <a class="btn ghost" href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>
+    <a class="btn ghost" href="https://pdl.wtf" rel="noopener">pdl.wtf</a>
+  </div>
+
+  <h2 id="quickstart">Quick start <span class="cmd-hint">:!meshmog redpill</span></h2>
+  <p>One Go binary ships both backends: <code>--backend llama</code> for real GGUF models split across Metal and CUDA GPUs, and <code>--backend larping</code> (alias <code>synthetic</code>) for a pure-Go reference swarm on CPU.</p>
+
+  <div class="term">
+    <div class="term-bar"><span class="title">install.sh</span><button class="copy-btn" data-copy>copy</button></div>
+    <pre><code>git clone https://github.com/jcpsimmons/meshmog.git
 cd meshmog
-make install    # installs `meshmog` into $(go env GOPATH)/bin
-make test       # unit + end-to-end swarm tests over mTLS
-make demo       # 4 local nodes: 2 expert hosts, stream client, remote client</code></pre>
-      </div>
+make install    <span class="c-com"># installs `meshmog` into $(go env GOPATH)/bin</span>
+make test       <span class="c-com"># unit + real in-process gRPC/mTLS e2e suite</span>
+make demo       <span class="c-com"># 4 local nodes: 2 expert hosts, stream client, remote client</span></code></pre>
+  </div>
 
-      <h3>Spin up a 3-node CPU larping swarm by hand</h3>
-      <p class="muted">Zero GPUs needed. Exercises real gRPC streaming, gossip discovery, two-tier caching, and glowie checks.</p>
-      <div class="code-wrap">
-        <button class="copy-btn" data-copy>copy</button>
-        <pre><code># peer A holds experts 0-15, peer B holds 16-31
+  <h3>Three-node CPU larping swarm by hand</h3>
+  <div class="term">
+    <div class="term-bar"><span class="title">larp_swarm.sh</span><button class="copy-btn" data-copy>copy</button></div>
+    <pre><code><span class="c-com"># peer A hosts experts 0-15, peer B hosts 16-31</span>
 meshmog --config /tmp/a.yaml redpill --data-dir /tmp/a --experts 0-15
 meshmog --config /tmp/b.yaml redpill --data-dir /tmp/b --experts 16-31
 meshmog --config /tmp/a.yaml maxx --listen 127.0.0.1:9443 --control 127.0.0.1:9440 --serve-experts &amp;
 meshmog --config /tmp/b.yaml maxx --listen 127.0.0.1:9453 --control 127.0.0.1:9450 --serve-experts --bootstrap 127.0.0.1:9443 &amp;
 
-# client keeps only the dense backbone and discovers B via gossip
+<span class="c-com"># client holds only the dense backbone, discovers B through gossip from A</span>
 meshmog redpill --experts none
 meshmog maxx --listen 127.0.0.1:9463 --bootstrap 127.0.0.1:9443 &amp;
 meshmog frame
 meshmog mog -p "hello swarm" --mode stream
 meshmog cache
 meshmog ratio --concurrency 8</code></pre>
-      </div>
-    </section>
+  </div>
 
-    <section id="gpu">
-      <h2>Real GPU splitting <span class="tag">// VRAM-maxxing over your tailnet</span></h2>
-      <p>
-        Build <code>llama.cpp</code> with ggml RPC at the same commit on each machine, put the same GGUF on both disks, and let <code>meshmog</code> handle discovery, local NVMe tensor staging, mTLS tunneling, and supervision.
-      </p>
-      <div class="code-wrap">
-        <button class="copy-btn" data-copy>copy</button>
-        <pre><code># On the GPU host (Linux + CUDA). Only the allowlisted peer id can touch this card.
+  <h2 id="gpu">Real GPU splitting <span class="cmd-hint">:!meshmog chat</span></h2>
+  <p>Build <code>llama.cpp</code> at the same commit with <code>-DGGML_RPC=ON</code> on each box, keep the same GGUF on both local disks, and let <code>meshmog</code> handle gossip discovery, local NVMe tensor staging by FNV-1a hash, mTLS tunneling, and crash recovery.</p>
+
+  <div class="term">
+    <div class="term-bar"><span class="title">gpu_split.sh</span><button class="copy-btn" data-copy>copy</button></div>
+    <pre><code><span class="c-com"># GPU host (Linux + CUDA). Only the allowlisted peer id can touch this card.</span>
 meshmog maxx --backend llama --role host --gguf model.gguf \
   --advertise bigbox:9443 --allow-peer "$(ssh mac meshmog id)"
 
-# On the client (Mac + Metal). Split experts or whole layers across the peer.
+<span class="c-com"># Client (Mac + Metal). Put layers or routed experts on the peer GPU.</span>
 meshmog maxx --backend llama --gguf model.gguf --advertise mac-studio:9443 \
-  --bootstrap bigbox:9443 --placement layers
+  --bootstrap bigbox:9443 --placement layers   <span class="c-com"># or: --placement experts</span>
 
-# Launch chat + live aura graph in one terminal
+<span class="c-com"># One screen: live aura graph on top, multi-turn chat below</span>
 meshmog chat</code></pre>
-      </div>
-
-      <div class="media-grid">
-        <figure>
-          <img src="chat.gif" alt="meshmog chat with live aura graph above multi-turn conversation">
-          <figcaption><strong>meshmog chat</strong>: live node graph on top, multi-turn conversation below, decode speed and tunnel bytes on every reply.</figcaption>
-        </figure>
-        <figure>
-          <img src="graph.gif" alt="meshmog aura standalone live network graph">
-          <figcaption><strong>meshmog aura</strong>: standalone aura farming. Animated tunnel packets, VRAM bars, per-layer ownership, and live traffic sparkline.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="commands">
-      <h2>Commands <span class="tag">// slang first, normie aliases included</span></h2>
-      <p>Every subcommand accepts <code>--json</code> and <code>--config</code> (default <code>~/.meshmog/config.yaml</code>). Boring aliases still work if your boss is watching your screen.</p>
-      <table>
-        <thead>
-          <tr>
-            <th>Command</th>
-            <th>Normie alias</th>
-            <th>What it actually does</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>meshmog redpill</code></td>
-            <td><code>init</code></td>
-            <td>Writes local dense backbone, Merkle-pinned manifest, chosen expert shards, and ed25519 identity.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog maxx</code></td>
-            <td><code>daemon</code>, <code>serve</code></td>
-            <td>Runs the p2p node, mTLS tunnel, gossip discovery, and local control API. Flags: <code>--backend llama|larping</code>, <code>--placement experts|layers</code>, <code>--sigma</code> (<code>--local-only</code>), <code>--allow-peer</code>.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog chat</code></td>
-            <td></td>
-            <td>Full-screen TUI: live aura graph on top, multi-turn chat underneath. Queues prompts typed mid-stream.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog aura</code></td>
-            <td><code>graph</code></td>
-            <td>Live swarm topology, VRAM bars, animated tunnel traffic, layer map, and sparkline. Add <code>--once</code> for one frame.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog mog</code></td>
-            <td><code>run</code></td>
-            <td>Streams tokens for a single prompt or a concurrent <code>--mode batch</code> queue from stdin or <code>--prompt-file</code>.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog frame</code></td>
-            <td><code>peers</code>, <code>chads</code></td>
-            <td>Lists known peers with EWMA RTT, observed bandwidth, expert ranges, trust, aura tier, and glowie audit record.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog cache</code></td>
-            <td><code>vram</code></td>
-            <td>Shows two-tier hot/warm cache hit rate, promotions, demotions, unc evictions, and high-IQ lookahead hit rate.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog ratio</code></td>
-            <td><code>bench</code></td>
-            <td>Single-stream latency or concurrent throughput benchmark: tok/s, p50/p95/max latency, cache hits, bytes moved.</td>
-          </tr>
-          <tr>
-            <td><code>meshmog id</code></td>
-            <td></td>
-            <td>Prints this node's key-bound <code>mm1...</code> peer id to paste into a GPU host's <code>--allow-peer</code>.</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="benchmarks">
-      <h2>Measured numbers <span class="tag">// no larping, real Wi-Fi RTT</span></h2>
-      <p>Qwen4-35B-A3B-Uncensored Q4_K_M, 128-token generations, Mac Studio (M4 Max) + RTX 5090 over Wi-Fi (~35 ms RTT), 20 of 40 layers on the peer:</p>
-      <table>
-        <thead>
-          <tr>
-            <th>Placement</th>
-            <th>Decode</th>
-            <th>Prefill</th>
-            <th>Network / token</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>--placement experts</code> (routed experts on 5090)</td>
-            <td>4.5 tok/s</td>
-            <td>23 tok/s</td>
-            <td>~140 RPC frames</td>
-            <td><span class="badge b-cooked">chopped on Wi-Fi</span></td>
-          </tr>
-          <tr>
-            <td><code>--placement layers</code> (layers 0-19 on 5090)</td>
-            <td>28-30 tok/s</td>
-            <td>18-30 tok/s</td>
-            <td>~25 RPC frames</td>
-            <td><span class="badge b-chad">chad Wi-Fi split</span></td>
-          </tr>
-          <tr>
-            <td><code>--sigma</code> (Mac alone, zero peers)</td>
-            <td>72 tok/s</td>
-            <td>225 tok/s</td>
-            <td>none</td>
-            <td><span class="badge b-cyan">lone-wolf baseline</span></td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="callout">
-        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote expert execution crosses the network once per MoE layer per token (20 layers x 35 ms). Put it on wired Ethernet with sub-millisecond RTT and the network tax collapses by more than 10x. On Wi-Fi, <code>--placement layers</code> keeps it moving at ~30 tok/s while splitting 23 GB of weights across two machines.
-      </div>
-    </section>
-
-    <section id="slang">
-      <h2>Architecture decoded <span class="tag">// what the slang maps to in Go</span></h2>
-      <div class="cards">
-        <div class="card">
-          <h3>Glowie detection</h3>
-          <p>Every weight chunk is verified against SHA-256 digests pinned by the Merkle root. Remote exec replies carry 128-bit TOPLOC LSH commitments audited randomly. Caught glowing once on weights, instant ban as <code>COOKED (glowie)</code>. Test it with hidden flag <code>--glowie</code>.</p>
-        </div>
-        <div class="card">
-          <h3>High-IQ lookahead</h3>
-          <p>Routers stay local. At layer L, the predictor runs layer L+d's router on the normalized hidden state plus learned L to L+1 co-selection counts. Prefetches land in warm RAM so a miss never evicts hot VRAM. 85% recall on L+1.</p>
-        </div>
-        <div class="card">
-          <h3>Ratio hedging</h3>
-          <p>Peers are scored by EWMA RTT plus transfer time weighted by trust. If the top peer stalls past 2x expected latency, the runner-up is raced against it and ratios the staller. First verified response wins.</p>
-        </div>
-        <div class="card">
-          <h3>Low-IQ byte split</h3>
-          <p>Naive byte-splitting fp16 measured -0.2% (pure cope) because the high byte mixes sign and mantissa into the exponent. <code>meshmog</code> splits by bit-field instead: ~12% lossless zstd reduction, ~62% with fp8 E5M2.</p>
-        </div>
-        <div class="card">
-          <h3>Holding frame</h3>
-          <p><code>ggml-rpc-server</code> binds strictly to <code>127.0.0.1</code>. All peer RPC bytes ride inside mutual TLS 1.3 authenticated directly by ed25519 peer id with <code>--allow-peer</code>. No CA, no exposed GPU ports.</p>
-        </div>
-        <div class="card">
-          <h3>Not over on crash</h3>
-          <p>Peer GPU drops off Wi-Fi or reboots mid-chat? The supervisor watches <code>llama-server</code>, rediscovers healthy peers, restages tensors from NVMe by FNV-1a hash in seconds, and brings the model back up automatically.</p>
-        </div>
-      </div>
-    </section>
-
-    <footer>
-      <span>meshmog · MIT licensed · built in Go</span>
-      <span>
-        <a href="https://github.com/jcpsimmons/meshmog">repo</a> ·
-        <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md">contributing</a> ·
-        <a href="https://github.com/jcpsimmons/meshmog/blob/master/LICENSE">license</a>
-      </span>
-    </footer>
   </div>
 
-  <script>
-    document.querySelectorAll('[data-copy]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var code = btn.parentElement.querySelector('code').innerText;
-        navigator.clipboard.writeText(code).then(function () {
-          btn.textContent = 'copied';
-          setTimeout(function () { btn.textContent = 'copy'; }, 1200);
-        });
-      });
+  <div class="media-grid">
+    <figure class="win">
+      <div class="term-bar"><span class="title">:!meshmog chat</span><span>live capture</span></div>
+      <img src="chat.gif" alt="meshmog chat with live aura graph above multi-turn conversation">
+      <figcaption><strong>meshmog chat</strong>: live swarm topology on top, streaming chat underneath, decode speed and tunnel frames on every reply.</figcaption>
+    </figure>
+    <figure class="win">
+      <div class="term-bar"><span class="title">:!meshmog aura</span><span>live capture</span></div>
+      <img src="graph.gif" alt="meshmog aura standalone live swarm telemetry graph">
+      <figcaption><strong>meshmog aura</strong>: pure terminal aura farming. VRAM bars, animated tunnel packets, layer ownership map, and traffic sparkline.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="commands">Command tree <span class="cmd-hint">:help meshmog</span></h2>
+  <p>Every command accepts <code>--json</code> and <code>--config</code> (default <code>~/.meshmog/config.yaml</code>). Every slang command keeps its boring normie alias so existing scripts and HR-monitored terminals still work.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Command</th>
+          <th>Normie alias</th>
+          <th>What it does</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th><code>meshmog redpill</code></th>
+          <td><code>init</code></td>
+          <td>Writes the local dense backbone, Merkle-pinned expert manifest, chosen shards (<code>--experts</code>), and ed25519 node identity.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog maxx</code></th>
+          <td><code>daemon</code>, <code>serve</code></td>
+          <td>Starts the peer gRPC server (mTLS 1.3), gossip discovery, and loopback control API. Flags: <code>--backend llama|larping</code>, <code>--placement experts|layers</code>, <code>--allow-peer</code>, <code>--sigma</code> (<code>--local-only</code>), hidden <code>--glowie</code>.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog chat</code></th>
+          <td></td>
+          <td>Full-screen TUI: live aura graph on top, multi-turn conversation below, queued prompts mid-reply.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog aura</code></th>
+          <td><code>graph</code></td>
+          <td>Live terminal node graph: GPUs, VRAM bars, layer ownership, animated RPC packets, and sparkline. Pass <code>--once</code> for a single frame.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog mog</code></th>
+          <td><code>run</code></td>
+          <td>Streams tokens for one prompt or runs a concurrent <code>--mode batch</code> queue from stdin or <code>--prompt-file</code>.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog frame</code></th>
+          <td><code>peers</code>, <code>chads</code></td>
+          <td>Lists peers with EWMA RTT, observed bandwidth, expert ranges, trust score, aura tier (<code>gigachad</code>, <code>chad</code>, <code>mid</code>, <code>chopped</code>, <code>COOKED (glowie)</code>), and audit stats.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog cache</code></th>
+          <td><code>vram</code></td>
+          <td>Shows two-tier hot/warm cache hit rate, promotions, demotions, unc evictions, high-IQ lookahead hit rate, and hottest experts.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog ratio</code></th>
+          <td><code>bench</code>, <code>mogcheck</code></td>
+          <td>Single-stream latency or concurrent throughput benchmark: tok/s, p50/p95/max latency, cache hit rate, and bytes fetched.</td>
+        </tr>
+        <tr>
+          <th><code>meshmog id</code></th>
+          <td></td>
+          <td>Prints this node's key-bound <code>mm1...</code> ed25519 peer id for a GPU host's <code>--allow-peer</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="benchmarks">Measured Wi-Fi numbers <span class="cmd-hint">Qwen4-35B-A3B Q4_K_M</span></h2>
+  <p>128-token generations on Mac Studio (M4 Max) + RTX 5090 over Wi-Fi (~35 ms RTT), 20 of 40 layers assigned to the peer:</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Placement</th>
+          <th>Decode</th>
+          <th>Prefill</th>
+          <th>Network / token</th>
+          <th>Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th><code>--placement experts</code> (routed experts on 5090)</th>
+          <td>4.5 tok/s</td>
+          <td>23 tok/s</td>
+          <td>~140 RPC frames</td>
+          <td><span class="tag-lo">chopped on Wi-Fi (wired LAN play)</span></td>
+        </tr>
+        <tr>
+          <th><code>--placement layers</code> (layers 0-19 on 5090)</th>
+          <td>28-30 tok/s</td>
+          <td>18-30 tok/s</td>
+          <td>~25 RPC frames</td>
+          <td><span class="tag-hi">chad Wi-Fi split</span></td>
+        </tr>
+        <tr>
+          <th><code>--sigma</code> (Mac alone, zero peers)</th>
+          <td>72 tok/s</td>
+          <td>225 tok/s</td>
+          <td>none</td>
+          <td><span class="tag-cy">lone-wolf baseline</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote expert execution crosses the link once per MoE layer per token (20 layers x 35 ms). On wired Ethernet (sub-millisecond RTT) the per-token tax drops by more than 10x. On Wi-Fi, <code>--placement layers</code> holds ~30 tok/s while splitting 23 GB of weights across two machines. We also disable <code>llama.cpp</code> context checkpoints (~140 MB per request that tanked prefill from 23 to 3 tok/s) and op offload whenever peers are active.
+  </div>
+
+  <h2 id="architecture">Protocol decoded <span class="cmd-hint">:vsplit internal/</span></h2>
+  <div class="sec-frame">
+    <details class="sec" open>
+      <summary>Glowie detection (Merkle + TOPLOC audits)</summary>
+      <div class="more">
+        <p>Every weight shard carries a SHA-256 digest checked against the manifest pinned by the Merkle root. One bad byte and the peer gets caught glowing, banned as <code>COOKED (glowie)</code>, and replaced mid-request. Remote execution replies carry 128-bit LSH commitments audited at <code>runtime.audit_rate</code> (default 2%); mismatches slash trust until ban. Test it live with hidden flag <code>--glowie</code>.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>High-IQ lookahead prefetch (85% L+1 recall)</summary>
+      <div class="more">
+        <p>Routers stay local. At layer L, the predictor runs layer L+d's router on layer L's normalized hidden state, combines it with learned L to L+1 co-selection counts and the previous token's pick, and prefetches missing experts into the warm RAM tier so wrong guesses never evict hot VRAM.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Ratio hedging and EWMA peer ranking</summary>
+      <div class="more">
+        <p>Peers are scored by estimated transfer time (EWMA RTT plus bytes over EWMA bandwidth) weighted by trust. If the top peer stalls past 2x expected time, <code>meshmog</code> races the runner-up against it. The faster verified response ratios the staller and wins.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Low-IQ byte split vs. field-split activation codec</summary>
+      <div class="more">
+        <p>Splitting fp16 by byte is low-IQ cope: we measured -0.2% because the high byte mixes sign and mantissa bits into the exponent. Splitting by bit-field (zstd-compressed exponent lane, bit-packed sign, raw mantissa) saves ~12% lossless and ~62% in fp8 E5M2.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Holding frame on the wire + NVMe tensor staging</summary>
+      <div class="more">
+        <p><code>ggml-rpc-server</code> binds strictly to <code>127.0.0.1</code>. All peer bytes traverse key-bound mutual TLS 1.3 locked to <code>--allow-peer</code>. Before loading, <code>StageTensors</code> hashes the peer's own local GGUF into the ggml-rpc cache by FNV-1a content hash: 9.1 GiB staged in ~8 seconds off NVMe instead of 5 minutes over Wi-Fi.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Not over when a peer gets cooked</summary>
+      <div class="more">
+        <p>If a peer GPU reboots or drops off Wi-Fi, <code>meshmog</code> catches the <code>llama-server</code> exit, rediscovers healthy peers, restages cached tensors, and brings the model back up automatically, usually in under a minute.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="statusline" aria-hidden="true">
+    <div class="st-left">
+      <span class="st-mode">NORMAL</span>
+      <span class="st-file">meshmog.pdl.wtf</span>
+      <span class="st-ro">[RO]</span>
+    </div>
+    <div class="st-right">
+      <span class="st-info">utf-8 | unix | go + llama.cpp</span>
+      <span class="st-pos">100%</span>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <img class="janus" src="janus.svg" alt="Plausible Deniability Labs Janus mark" width="68" height="71" loading="lazy">
+  <p>Built by <a href="https://drjoshcsimmons.com" rel="noopener">Dr. Josh C. Simmons</a> at <a href="https://pdl.wtf" rel="noopener">Plausible Deniability Labs</a>. MIT licensed.</p>
+  <nav class="footlinks" aria-label="Plausible Deniability Labs">
+    <a href="https://pdl.wtf" rel="noopener">pdl.wtf</a>
+    <a href="https://basedbench.pdl.wtf" rel="noopener">basedbench.pdl.wtf</a>
+    <a href="https://github.com/jcpsimmons/meshmog" rel="noopener">github.com/jcpsimmons/meshmog</a>
+    <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>
+  </nav>
+  <div class="foot-meta"><small>Headline font: BigBlue Terminal by VileR (int10h.org), CC BY-SA 4.0.</small></div>
+</footer>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var code = btn.closest('.term').querySelector('code').innerText;
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = 'copied';
+      setTimeout(function () { btn.textContent = 'copy'; }, 1200);
     });
-  </script>
+  });
+});
+</script>
 </body>
 </html>

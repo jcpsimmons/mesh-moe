@@ -9,7 +9,7 @@ Two backends ship in one binary:
 - **`--backend llama`**: splits a real GGUF model (tested on Qwen4-35B-A3B Q4_K_M) across machines' GPUs. `llama.cpp` does the Metal and CUDA math; `meshmog` handles discovery, placement, local tensor staging, mutual-TLS tunneling, and supervision. See [GPU backend](#gpu-backend-real-models-across-machines).
 - **`--backend synthetic` (alias `--backend larping`, default)**: a pure-Go reference engine over deterministic synthetic models. It larps a real MoE model on CPU with random weights so you can exercise weight streaming, remote execution, high-IQ lookahead prefetch, Merkle checks, and TOPLOC glowie audits without touching a GPU.
 
-Docs site: [docs/index.html](docs/index.html) (GitHub Pages ready at `https://jcpsimmons.github.io/meshmog/`). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). See [Status vs. the RFC](#status-vs-the-rfc) for what is real and what is still stubbed.
+Docs site: [meshmog.pdl.wtf](https://meshmog.pdl.wtf) ([docs/index.html](docs/index.html)). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). See [Status vs. the RFC](#status-vs-the-rfc) for what is real and what is still stubbed.
 
 ## Quick start
 

@@ -1,0 +1,2 @@
+BigBlueTerm437 Nerd Font Mono: "BigBlue Terminal" by VileR (int10h.org), CC BY-SA 4.0, patched by Nerd Fonts (MIT).
+Install: cp BigBlueTerm437NerdFontMono-Regular.ttf ~/Library/Fonts/  (zterm.py and tools/ascii_rest.py look there first, then here)
