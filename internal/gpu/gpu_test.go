@@ -142,12 +142,12 @@ func TestPlanLayersMatchesLlamaSplit(t *testing.T) {
 func TestStagerMatchesRPCHash(t *testing.T) {
 	f := toy(t)
 	dir := t.TempDir()
-	s, err := NewStager(f, dir)
+	s, err := NewStager(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	names := []string{"blk.0.ffn_up_exps.weight", "blk.0.attn_q.weight"}
-	resp := s.Stage(context.Background(), &mogv1.StageRequest{ModelFingerprint: f.Fingerprint, TensorNames: names})
+	resp := s.Stage(context.Background(), f, &mogv1.StageRequest{ModelFingerprint: f.Fingerprint, TensorNames: names})
 	if resp.GetError() != "" || resp.GetStaged() != 1 {
 		t.Fatalf("stage: %+v", resp)
 	}
@@ -165,12 +165,110 @@ func TestStagerMatchesRPCHash(t *testing.T) {
 	if err != nil || uint64(len(cached)) != tn.Size {
 		t.Fatalf("cache file missing or wrong size: %v", err)
 	}
-	again := s.Stage(context.Background(), &mogv1.StageRequest{TensorNames: names})
+	again := s.Stage(context.Background(), f, &mogv1.StageRequest{TensorNames: names})
 	if again.GetAlready() != 1 || again.GetStaged() != 0 {
 		t.Fatalf("restage: %+v", again)
 	}
-	bad := s.Stage(context.Background(), &mogv1.StageRequest{ModelFingerprint: "nope", TensorNames: names})
+	bad := s.Stage(context.Background(), f, &mogv1.StageRequest{ModelFingerprint: "nope", TensorNames: names})
 	if bad.GetError() == "" {
 		t.Fatal("fingerprint mismatch accepted")
 	}
+}
+
+func budgetFor(bytes uint64) uint64 { return (bytes+(512<<20))*100/94 + 1<<20 }
+
+func TestBudgetPlanSoloWhenItFits(t *testing.T) {
+	f := toy(t)
+	p, err := NewBudgetPlan(f, "layers", 8<<30, []*Remote{{PeerID: "a", Budget: 8 << 30}}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Remotes) != 0 {
+		t.Fatalf("model fits locally but %d remotes were used", len(p.Remotes))
+	}
+	for l, o := range p.Owner {
+		if o != -1 {
+			t.Fatalf("layer %d not local", l)
+		}
+	}
+}
+
+func TestBudgetPlanUsesFewestPeers(t *testing.T) {
+	f := toy(t)
+	_, layer := f.Sum(func(x gguf.Tensor) bool { return gguf.Layer(x.Name) == 0 })
+	// Local holds ~1 layer; the first remote can take the other three, so the
+	// second (slower) remote must stay out of the path.
+	a := &Remote{PeerID: "a", Budget: budgetFor(3*layer + layer/2)}
+	b := &Remote{PeerID: "b", Budget: budgetFor(4 * layer)}
+	p, err := NewBudgetPlan(f, "layers", budgetFor(layer+layer/2), []*Remote{a, b}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Remotes) != 1 || p.Remotes[0] != a {
+		t.Fatalf("want only remote a, got %d remotes", len(p.Remotes))
+	}
+	if len(a.Layers) == 0 || a.Layers[0] != 0 {
+		t.Fatalf("remote should hold the first layers, got %v", a.Layers)
+	}
+	var local int
+	for _, o := range p.Owner {
+		if o == -1 {
+			local++
+		}
+	}
+	if local == 0 || local+len(a.Layers) != 4 {
+		t.Fatalf("bad split: local=%d remote=%v", local, a.Layers)
+	}
+	if a.Bytes > Usable(a.Budget) || p.LocalBytes > Usable(budgetFor(layer+layer/2)) {
+		t.Fatalf("plan exceeds a budget: remote %d local %d", a.Bytes, p.LocalBytes)
+	}
+	if !strings.Contains(strings.Join(p.Args(), " "), "--rpc") {
+		t.Fatal("args missing --rpc")
+	}
+}
+
+func TestBudgetPlanSpillsToSecondPeer(t *testing.T) {
+	f := toy(t)
+	_, layer := f.Sum(func(x gguf.Tensor) bool { return gguf.Layer(x.Name) == 0 })
+	a := &Remote{PeerID: "a", Budget: budgetFor(layer + layer/2)}
+	b := &Remote{PeerID: "b", Budget: budgetFor(2*layer + layer/2)}
+	p, err := NewBudgetPlan(f, "layers", budgetFor(layer+layer/2), []*Remote{a, b}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Remotes) != 2 {
+		t.Fatalf("want 2 remotes, got %d", len(p.Remotes))
+	}
+	seen := 0
+	for _, r := range p.Remotes {
+		seen += len(r.Layers)
+		if r.Bytes > Usable(r.Budget) {
+			t.Fatalf("remote %s over budget", r.PeerID)
+		}
+	}
+	for _, o := range p.Owner {
+		if o == -1 {
+			seen++
+		}
+	}
+	if seen != 4 {
+		t.Fatalf("layers lost: %d of 4 placed", seen)
+	}
+}
+
+func TestBudgetPlanNoFit(t *testing.T) {
+	f := toy(t)
+	_, err := NewBudgetPlan(f, "layers", budgetFor(1<<20), []*Remote{{PeerID: "a", Budget: budgetFor(1 << 20)}}, 0)
+	var nf *ErrNoFit
+	if err == nil || !errorsAs(err, &nf) || nf.Need <= nf.Have {
+		t.Fatalf("want ErrNoFit, got %v", err)
+	}
+}
+
+func errorsAs(err error, target **ErrNoFit) bool {
+	e, ok := err.(*ErrNoFit)
+	if ok {
+		*target = e
+	}
+	return ok
 }

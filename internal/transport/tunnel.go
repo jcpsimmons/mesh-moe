@@ -39,7 +39,7 @@ func (s *Server) Tunnel(stream mogv1.SwarmInferenceService_TunnelServer) error {
 	if target == "" {
 		return status.Error(codes.Unavailable, "no GPU RPC backend is running on this node")
 	}
-	pid := callerID(stream.Context())
+	pid := CallerID(stream.Context())
 	if s.TunnelAllow != nil && !s.TunnelAllow(pid) {
 		return status.Errorf(codes.PermissionDenied, "peer %s is not allowed to use this GPU (add it to gpu.allow_peers)", pid)
 	}
@@ -118,8 +118,8 @@ func pump(ctx context.Context, c net.Conn, st frameStream, ctr *TunnelCounters) 
 	return err
 }
 
-// callerID is the key-bound peer id of the TLS caller ("" on plaintext).
-func callerID(ctx context.Context) string {
+// CallerID is the key-bound peer id of the TLS caller ("" on plaintext).
+func CallerID(ctx context.Context) string {
 	p, ok := peer.FromContext(ctx)
 	if !ok {
 		return ""
@@ -132,8 +132,8 @@ func callerID(ctx context.Context) string {
 
 // StageTensors asks the node to stage tensors into its RPC cache.
 func (s *Server) StageTensors(ctx context.Context, req *mogv1.StageRequest) (*mogv1.StageResponse, error) {
-	if s.TunnelAllow != nil && !s.TunnelAllow(callerID(ctx)) {
-		return nil, status.Errorf(codes.PermissionDenied, "peer %s is not allowed to use this GPU", callerID(ctx))
+	if s.TunnelAllow != nil && !s.TunnelAllow(CallerID(ctx)) {
+		return nil, status.Errorf(codes.PermissionDenied, "peer %s is not allowed to use this GPU", CallerID(ctx))
 	}
 	if s.Stage == nil {
 		return nil, status.Error(codes.Unimplemented, "this node has no GPU backend")

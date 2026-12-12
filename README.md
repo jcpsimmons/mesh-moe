@@ -9,9 +9,50 @@ Two backends ship in one binary:
 - **`--backend llama`**: splits a real GGUF model (tested on Qwen4-35B-A3B Q4_K_M) across machines' GPUs. `llama.cpp` does the Metal and CUDA math; `meshmog` handles discovery, placement, local tensor staging, mutual-TLS tunneling, and supervision. See [GPU backend](#gpu-backend-real-models-across-machines).
 - **`--backend synthetic` (alias `--backend larping`, default)**: a pure-Go reference engine over deterministic synthetic models. It larps a real MoE model on CPU with random weights so you can exercise weight streaming, remote execution, high-IQ lookahead prefetch, Merkle checks, and TOPLOC glowie audits without touching a GPU.
 
-Docs site: [meshmog.pdl.wtf](https://meshmog.pdl.wtf) ([docs/index.html](docs/index.html)). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). See [Status vs. the RFC](#status-vs-the-rfc) for what is real and what is still stubbed.
+Site: [meshmog.pdl.wtf](https://meshmog.pdl.wtf) ([docs/index.html](docs/index.html)). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). See [Status vs. the RFC](#status-vs-the-rfc) for what is real and what is still stubbed.
 
-## Quick start
+## Clans: run one big model across your friends' machines
+
+`meshmog up` is the easy way in. It starts an always-on hub with a browser app, finds your hardware, and lets a group of machines (a clan) split one open-weight model between them. Every member then has that model as an OpenAI-compatible API on their own localhost.
+
+```bash
+curl -fsSL https://meshmog.pdl.wtf/install.sh | sh
+meshmog up            # first run downloads a pinned llama.cpp build, then opens http://127.0.0.1:9440
+```
+
+In the app (or with the CLI commands in parentheses):
+
+1. One person creates the clan and shares the invite code: `/create night shift`, `/invite` (`meshmog clan create`, `meshmog clan invite`).
+2. Friends paste it: `/join <code>` (`meshmog clan join <code>`). Machines reach each other over a LAN, Tailscale, or a forwarded port on 9443.
+3. `/models` shows the tier list: every catalog model ranked by how fast your clan would run it (`meshmog models`).
+4. `/raid <#>` starts the model. meshmog places layers on each machine by the memory it lends (`meshmog raid start <id>`).
+5. Point any OpenAI client at `http://127.0.0.1:9440/v1`. Any API key works.
+
+What I measured on an RTX 5090 Linux box plus an M4 Max Mac capped to lend 20 GB, over home Wi-Fi: a 36 GB Qwen4-35B-A3B Q4_K_M split 13.7 GB / 8.2 GB, loaded in about 70 seconds, 19 to 27 tok/s. When the 5090 box dropped, the raid noticed in about 2 seconds and rebuilt itself when the box came back.
+
+Things to know before you trust it:
+
+- Each lending machine needs its own copy of the model file. Weights never cross the network. Activations do, and the machine leading the raid sees the prompts. Form clans with people you trust.
+- Everyone needs the same llama.cpp build. The first `meshmog up` (or `meshmog engine install`) downloads the pinned release, currently `b13171` from ggml-org/llama.cpp.
+- Connections between clanmates are mutual TLS 1.3 bound to each machine's key, and a machine without the clan secret is refused. The browser app and API listen on loopback only.
+- Supported today: Nvidia on Linux and Apple Silicon Macs. Windows runs through WSL2.
+
+### Desktop app
+
+`desktop/` wraps the same app in an Electron window. It starts the hub for you, shows the app, and stops the hub when you quit. If a hub is already running from a terminal it uses that one and leaves it alone.
+
+```bash
+cd desktop && npm install
+npm start            # run from source (uses a meshmog binary on your PATH or in desktop/bin)
+npm run dist:mac     # build a signed .dmg and .zip for Apple Silicon into desktop/dist
+npm run dist:linux   # build an AppImage for x64 Linux
+```
+
+### Free and Pro
+
+Everything in this repository is MIT licensed. Clans of up to 4 machines are free. A Pro license ($30 a month per clan, one license covers every member) raises that to 16 machines and turns on parallel slots, auto-tune, and the fair-share ledger. The license is a signed file verified offline against a public key in `internal/license`. There is no account and no server. Paying for Pro is how the project gets funded.
+
+## Quick start (the original CLI)
 
 ```bash
 make build      # -> bin/meshmog

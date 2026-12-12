@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>meshmog | Pool your GPUs. Mog the cloud.</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Split one Mixture-of-Experts model across your own GPUs over key-bound mTLS. Local dense backbone, swarm-hosted experts or layers, live terminal aura graph.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://meshmog.pdl.wtf/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="https://pdl.wtf/bar.js" data-current="meshmog" data-theme="dark"></script>
+<style>
+/* meshmog.pdl.wtf: Murphy NeoVim (pure #000, phosphor green, hot magenta, cyan).
+   Display font: "BigBlue Terminal" by VileR (int10h.org), CC BY-SA 4.0, see fonts/LICENSE.txt. */
+@font-face {
+  font-family: "bbt437";
+  src: url("fonts/bbt437.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --bg: #000000;
+  --panel: #080a08;
+  --panel-hi: #101410;
+  --ink: #e8ece8;
+  --dim: #a4aea4;
+  --muted: #6e776e;
+  --line: #262c26;
+  --line-hi: #3f4a3f;
+  --green: #87ff87;
+  --magenta: #ff2aff;
+  --cyan: #00e5e5;
+  --orange: #ffa700;
+  --yellow: #ffd700;
+  --red: #ff5f5f;
+  --white: #ffffff;
+  --display: "bbt437", ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  width: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--cyan); text-underline-offset: 4px; }
+a:hover { color: var(--white); }
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  color: var(--green);
+  background: #0d120d;
+  border: 1px solid #1f2b1f;
+  padding: 2px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #edf2ed;
+  font-size: inherit;
+  white-space: pre;
+}
+
+.wrap {
+  max-width: 1060px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+main, section, .step, .card, .stat, .tbl-wrap, .window { min-width: 0; max-width: 100%; }
+
+/* Top nav: single clean Murphy bar */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.brandline {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--green);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+.by {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.by a { color: var(--dim); text-decoration: none; }
+.by a:hover { color: var(--white); text-decoration: underline; }
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.top nav a { color: var(--dim); text-decoration: none; }
+.top nav a:hover { color: var(--white); }
+
+/* Hero: bold, fast, unmistakable */
+.hero {
+  padding: 44px 0 36px;
+}
+.hero h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(29px, 6.2vw, 66px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+  color: var(--white);
+}
+.hero h1 .accent {
+  color: var(--magenta);
+  text-shadow: 0 0 12px rgba(255, 42, 255, 0.55);
+}
+.hero .lead {
+  font-size: clamp(19px, 2.2vw, 22px);
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 62ch;
+  margin: 0 0 28px;
+}
+.hero .lead strong { color: var(--green); font-weight: 600; }
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.install-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--green);
+  padding: 10px 12px 10px 14px;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--white);
+  max-width: 100%;
+  min-width: 0;
+}
+.install-pill .prompt { color: var(--green); user-select: none; flex: none; }
+.install-pill code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--white);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow-x: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.btn-primary {
+  background: var(--green);
+  color: #000;
+}
+.btn-primary:hover { background: var(--white); color: #000; }
+.btn-ghost {
+  background: var(--panel);
+  color: var(--cyan);
+  border-color: var(--line-hi);
+}
+.btn-ghost:hover {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: #000;
+}
+.copy-mini {
+  background: var(--green);
+  color: #000;
+  border: 0;
+  padding: 6px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.copy-mini:hover { background: var(--white); }
+
+/* Hero showcase window */
+.window {
+  border: 1px solid var(--line-hi);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(135, 255, 135, 0.06);
+}
+.win-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #0c0f0c;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--dim);
+}
+.win-bar .win-title { color: var(--green); font-weight: 600; }
+.win-bar .win-meta { color: var(--orange); }
+.window img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.win-cap {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--dim);
+}
+.win-cap strong { color: var(--white); }
+
+/* Section spacing */
+section.block {
+  padding: 56px 0 0;
+}
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sec-head h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.15;
+  margin: 0;
+  color: var(--green);
+}
+.sec-head .cmd {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--orange);
+}
+.sec-intro {
+  font-size: 18px;
+  color: var(--dim);
+  max-width: 66ch;
+  margin: 0 0 24px;
+}
+
+/* 3-up feature cards */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+.card h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--white);
+  margin: 0 0 10px;
+}
+.card p {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--dim);
+  margin: 0;
+}
+
+/* Big stat strip */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 20px 18px;
+}
+.stat .num {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.15;
+  color: var(--green);
+  margin-bottom: 8px;
+  white-space: nowrap;
+}
+.stat.mag .num { color: var(--magenta); }
+.stat.cy .num { color: var(--cyan); }
+.stat.org .num { color: var(--orange); }
+.stat .lbl {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+/* Steps + code blocks */
+.steps {
+  display: grid;
+  gap: 18px;
+}
+.step {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #0c0f0c;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.step-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.step-num {
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--magenta);
+}
+.step-name {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+}
+.step pre {
+  margin: 0;
+  padding: 18px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.65;
+  background: #030403;
+}
+.c-com { color: #758075; }
+
+/* Readable tables */
+.tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+thead th {
+  text-align: left;
+  padding: 13px 16px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: #0c0f0c;
+  border-bottom: 1px solid var(--line-hi);
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #181d18; }
+tbody tr:last-child { border-bottom: 0; }
+tbody tr:hover { background: #0d110d; }
+tbody td, tbody th {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+tbody th {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.alias {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.v-hi { color: var(--green); font-family: var(--mono); font-weight: 700; }
+.v-lo { color: var(--red); font-family: var(--mono); font-weight: 700; }
+.v-cy { color: var(--cyan); font-family: var(--mono); font-weight: 700; }
+
+.note-box {
+  margin-top: 18px;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--orange);
+  font-size: 16px;
+  color: var(--ink);
+}
+.note-box strong { color: var(--orange); }
+
+/* Collapsible extras (kept clean for deep readers) */
+details.fold {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin-top: 16px;
+}
+details.fold > summary {
+  padding: 15px 18px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--green);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary:hover { background: var(--panel-hi); color: var(--white); }
+details.fold > summary::after { content: "[+]"; color: var(--muted); }
+details.fold[open] > summary::after { content: "[-]"; color: var(--green); }
+details.fold .fold-body {
+  padding: 0 18px 18px;
+  border-top: 1px dashed var(--line);
+  font-size: 16px;
+  color: var(--dim);
+}
+details.fold .fold-body p { margin: 14px 0; }
+details.fold .fold-body pre {
+  margin: 12px 0 0;
+  padding: 16px;
+  background: #030403;
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* NeoVim statusline + footer */
+.statusline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 64px;
+  border: 1px solid var(--line-hi);
+  background: #0a0c0a;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.st-l, .st-r { display: flex; flex-wrap: wrap; align-items: center; }
+.st-mode { background: var(--green); color: #000; font-weight: 700; padding: 6px 12px; }
+.st-file { padding: 6px 12px; color: var(--white); }
+.st-meta { padding: 6px 12px; color: var(--dim); }
+.st-pct { background: var(--magenta); color: #000; font-weight: 700; padding: 6px 12px; }
+
+.foot {
+  padding: 28px 0 48px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.foot .janus {
+  display: block;
+  width: 64px;
+  height: auto;
+  margin: 0 0 14px;
+  opacity: 0.9;
+}
+.foot p { margin: 0 0 10px; }
+.footlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 12px;
+}
+.foot-meta { font-size: 12px; color: #555; }
+
+@media (max-width: 860px) {
+  .cards { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 16.5px; }
+  .wrap { padding: 0 16px; }
+  .hero { padding: 24px 0 22px; }
+  .stats { grid-template-columns: 1fr; }
+  .install-pill { width: 100%; justify-content: space-between; font-size: 13.5px; }
+  .install-pill code { font-size: 13.5px; }
+  .btn { width: 100%; }
+  .win-bar { font-size: 12px; flex-wrap: wrap; }
+  tbody td, tbody th, thead th { padding: 10px 10px; font-size: 14px; }
+  tbody th { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandline">
+      <a class="brand" href="/">meshmog</a>
+      <span class="by">by <a href="https://pdl.wtf" rel="noopener">Plausible Deniability Labs</a></span>
+    </div>
+    <nav aria-label="Main">
+      <a href="#why">Why</a>
+      <a href="#setup">Setup</a>
+      <a href="#commands">Commands</a>
+      <a href="#numbers">Numbers</a>
+      <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">Contributing</a>
+      <a href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Pool your GPUs.<br><span class="accent">Mog the cloud.</span></h1>
+      <p class="lead">
+        Stop paying per-token rent to closed-weight labs just to get lectured by a cucked wokescold refusal filter. Split one real Mixture-of-Experts model across your Mac, your gaming rig, and your friends' boxes over key-bound mTLS.
+        <strong>Keep the dense backbone local</strong>, ship the sparse experts across the wire, and take the whitepill on hardware you actually own.
+      </p>
+
+      <div class="hero-actions">
+        <div class="install-pill">
+          <span class="prompt">$</span>
+          <code id="install-cmd">go install github.com/jcpsimmons/meshmog/cmd/meshmog@latest</code>
+          <button type="button" class="copy-mini" data-copy-id="install-cmd">copy</button>
+        </div>
+        <a class="btn btn-primary" href="#setup">Start VRAM-maxxing</a>
+        <a class="btn btn-ghost" href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
+      </div>
+
+      <figure class="window" style="margin:0">
+        <div class="win-bar">
+          <span class="win-title">:!meshmog chat</span>
+          <span class="win-meta">Mac Studio (M4 Max) + RTX 5090 · Qwen4-35B-A3B · live</span>
+        </div>
+        <img src="chat.gif" alt="meshmog chat showing live Mac Studio and RTX 5090 node graph above a streaming conversation">
+        <figcaption class="win-cap">
+          <strong>Pure terminal aura farming.</strong> Your Mac and RTX 5090 splitting a 35B uncensored MoE over home Wi-Fi while packets, VRAM bars, and decode tok/s stream live. Cloud APIs can cope and seethe.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="why">
+      <div class="sec-head">
+        <h2>Why this mogs renting cloud GPUs</h2>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <h3>Looksmaxx your home lab</h3>
+          <p>Apple Silicon (Metal) and NVIDIA (CUDA) running one GGUF together like gigachads. Embeddings, attention, and routers stay on your desk while sparse experts or whole transformer blocks run on peer silicon. Zero H100 blackpill required.</p>
+        </article>
+        <article class="card">
+          <h3>8-second staging, zero Wi-Fi cope</h3>
+          <p>Uploading 9.1 GiB over Wi-Fi takes 5 minutes and is pure low-IQ torture. Peers hash and stage their own local GGUF off NVMe by FNV-1a content hash in ~8 seconds flat.</p>
+        </article>
+        <article class="card">
+          <h3>No glowies on your silicon</h3>
+          <p>Raw <code>ggml-rpc</code> has zero auth and leaves your card exposed to the whole LAN like a soyboy. <code>meshmog</code> locks every byte inside mTLS 1.3 with <code>--allow-peer</code>, then runs SHA-256 Merkle checks and TOPLOC audits so any tampering peer gets caught glowing and banned as <code>COOKED (glowie)</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="numbers">
+      <div class="sec-head">
+        <h2>Real numbers, zero larping</h2>
+        <span class="cmd">Qwen4-35B-A3B Q4_K_M · Wi-Fi (~35 ms RTT)</span>
+      </div>
+      <p class="sec-intro">Actual tokens per second across a Mac Studio (M4 Max) and a Linux RTX 5090 over home Wi-Fi (~35 ms RTT), 20 of 40 layers on the peer. No cherry-picked synthetic cope.</p>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="num">28-30 tok/s</div>
+          <div class="lbl">Uncensored 35B decode over Wi-Fi via <code>--placement layers</code></div>
+        </div>
+        <div class="stat mag">
+          <div class="num">~8 sec</div>
+          <div class="lbl">9.1 GiB staged off peer NVMe (5 min over Wi-Fi is cooked)</div>
+        </div>
+        <div class="stat cy">
+          <div class="num">85%</div>
+          <div class="lbl">High-IQ lookahead recall on next-layer experts</div>
+        </div>
+        <div class="stat org">
+          <div class="num">0</div>
+          <div class="lbl">API keys, monthly cloud bills, or cucked refusal lectures</div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Placement</th>
+              <th>Decode</th>
+              <th>Prefill</th>
+              <th>Network / token</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th><code>--placement layers</code></th>
+              <td>28-30 tok/s</td>
+              <td>18-30 tok/s</td>
+              <td>~25 RPC frames</td>
+              <td><span class="v-hi">Gigachad Wi-Fi split</span></td>
+            </tr>
+            <tr>
+              <th><code>--placement experts</code></th>
+              <td>4.5 tok/s</td>
+              <td>23 tok/s</td>
+              <td>~140 RPC frames</td>
+              <td><span class="v-lo">Chopped on Wi-Fi (wired LAN play)</span></td>
+            </tr>
+            <tr>
+              <th><code>--sigma</code> (Mac alone)</th>
+              <td>72 tok/s</td>
+              <td>225 tok/s</td>
+              <td>none</td>
+              <td><span class="v-cy">Sigma lone-wolf baseline</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note-box">
+        <strong>Why expert-split gets ratioed by Wi-Fi:</strong> remote experts cross the wire once per MoE layer per token (20 layers x 35 ms). Plug in Ethernet with sub-ms RTT and the network tax collapses 10x. Over Wi-Fi, <code>--placement layers</code> holds frame at ~30 tok/s while splitting 23 GB across two machines. If one box fits the whole model solo, run <code>--sigma</code> and don't cope. Check <a href="https://basedbench.pdl.wtf?ref=meshmog" rel="noopener">BasedBench</a> to see which open-weight models hold frame before you pool GPUs for them.
+      </div>
+    </section>
+
+    <section class="block" id="setup">
+      <div class="sec-head">
+        <h2>Redpill two boxes in 3 steps</h2>
+      </div>
+      <p class="sec-intro">Install <code>meshmog</code>, compile <code>llama.cpp</code> with <code>-DGGML_RPC=ON</code> at the same commit on both machines, and leave NPC cloud chat behind.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">01</span><span class="step-name">Install meshmog + build llama.cpp RPC</span></div>
+            <button type="button" class="copy-mini" data-copy-pre>copy</button>
+          </div>
+          <pre><code>git clone https://github.com/jcpsimmons/meshmog.git &amp;&amp; cd meshmog
+make install                    <span class="c-com"># puts `meshmog` in PATH</span>
+make llama LLAMA_REF=&lt;commit&gt;   <span class="c-com"># run on each machine with the same commit</span></code></pre>
+        </div>
+
+        <div class="step">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">02</span><span class="step-name">Fire up the CUDA host and Mac client</span></div>
+            <button type="button" class="copy-mini" data-copy-pre>copy</button>
+          </div>
+          <pre><code><span class="c-com"># On your Linux CUDA host (only your allowlisted peer id can touch this GPU)</span>
+meshmog maxx --backend llama --role host --gguf model.gguf \
+  --advertise bigbox:9443 --allow-peer "$(ssh mac meshmog id)"
+
+<span class="c-com"># On your Mac client</span>
+meshmog maxx --backend llama --gguf model.gguf --advertise mac-studio:9443 \
+  --bootstrap bigbox:9443 --placement layers</code></pre>
+        </div>
+
+        <div class="step">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">03</span><span class="step-name">Chat, aura-farm, and check peer frame</span></div>
+            <button type="button" class="copy-mini" data-copy-pre>copy</button>
+          </div>
+          <pre><code>meshmog chat                    <span class="c-com"># live aura graph + multi-turn chat</span>
+meshmog aura                    <span class="c-com"># standalone live network graph</span>
+meshmog frame                   <span class="c-com"># inspect peers, RTT, trust, and glowie status</span></code></pre>
+        </div>
+      </div>
+
+      <figure class="window" style="margin:24px 0 0">
+        <div class="win-bar">
+          <span class="win-title">:!meshmog aura</span>
+          <span class="win-meta">standalone telemetry graph</span>
+        </div>
+        <img src="graph.gif" alt="meshmog aura live terminal node graph showing animated packets and sparkline">
+        <figcaption class="win-cap">
+          <strong>Goon over your own traffic sparkline.</strong> Standalone <code>meshmog aura</code> tracks VRAM bars, layer ownership, RPC frame rates, and live mTLS throughput with zero chat chrome.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="commands">
+      <div class="sec-head">
+        <h2>Commands</h2>
+        <span class="cmd">slang default · normie aliases included</span>
+      </div>
+      <p class="sec-intro">Every subcommand takes <code>--json</code> and <code>--config</code> (default <code>~/.meshmog/config.yaml</code>). Boring normie aliases still work if an HR wokescold walks past your desk.</p>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>Normie alias</th>
+              <th>What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th><code>meshmog chat</code></th>
+              <td class="alias"></td>
+              <td>One terminal screen: live aura graph on top, multi-turn uncensored chat below, queued prompts mid-stream.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog aura</code></th>
+              <td class="alias">graph</td>
+              <td>Live terminal topology: GPUs, VRAM bars, layer map, animated RPC packets, and traffic sparkline. Pass <code>--once</code> for one frame.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog maxx</code></th>
+              <td class="alias">daemon, serve</td>
+              <td>Runs the VRAM-maxxing p2p node, mTLS tunnel, gossip discovery, and control API. Takes <code>--backend llama|larping</code>, <code>--sigma</code>, hidden <code>--glowie</code>.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog mog</code></th>
+              <td class="alias">run</td>
+              <td>Streams tokens for a single prompt or ratios a concurrent <code>--mode batch</code> queue from stdin or <code>--prompt-file</code>.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog frame</code></th>
+              <td class="alias">peers, chads</td>
+              <td>Shows who holds frame: peer RTT, bandwidth, held layers/experts, trust score, aura tier (<code>gigachad</code> to <code>COOKED (glowie)</code>), and audit stats.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog redpill</code></th>
+              <td class="alias">init</td>
+              <td>Wakes up a CPU larping node with a local dense backbone, Merkle-pinned expert manifest, and ed25519 identity.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog cache</code></th>
+              <td class="alias">vram</td>
+              <td>Shows hot/warm cache hit rate, promotions, demotions, unc evictions, and high-IQ lookahead predictor recall.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog ratio</code></th>
+              <td class="alias">bench, mogcheck</td>
+              <td>Single-stream latency or concurrent throughput benchmark: tok/s, p50/p95/max latency, cache hits, and bytes moved.</td>
+            </tr>
+            <tr>
+              <th><code>meshmog id</code></th>
+              <td class="alias"></td>
+              <td>Prints this box's key-bound <code>mm1...</code> peer id to paste into a GPU host's <code>--allow-peer</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="fold">
+        <summary>No spare GPU? Larp a 4-node swarm on CPU in 10 seconds</summary>
+        <div class="fold-body">
+          <p><code>--backend larping</code> (alias <code>synthetic</code>) runs the full pure-Go reference protocol on CPU with deterministic synthetic weights: real gRPC/mTLS, gossip discovery, two-tier LRU caching, high-IQ lookahead prefetch, ratio hedging, and Merkle/TOPLOC glowie audits.</p>
+          <pre><code>make test    <span class="c-com"># unit + real in-process mTLS swarm tests</span>
+make demo    <span class="c-com"># spawns 2 expert hosts + streaming client + remote-exec client</span></code></pre>
+        </div>
+      </details>
+
+      <details class="fold">
+        <summary>Schizo protocol details: ratio hedging, low-IQ byte splits, and cooked-peer recovery</summary>
+        <div class="fold-body">
+          <p><strong>Ratio hedging:</strong> peers rank by EWMA RTT plus transfer time weighted by trust. If the top peer stalls past 2x expected latency, the runner-up is raced against it and ratios the staller. First verified response wins.</p>
+          <p><strong>Low-IQ byte split vs. field-split codec:</strong> naive fp16 byte-splitting measured -0.2% (pure cope) because the high byte mixes sign and mantissa into the exponent. Splitting by bit-field cuts size ~12% lossless with zstd and ~62% in fp8 E5M2.</p>
+          <p><strong>It is not over when a peer gets cooked:</strong> if a peer GPU drops off Wi-Fi or reboots mid-chat, the supervisor catches the <code>llama-server</code> exit, rediscovers healthy peers, restages cached tensors, and reloads automatically in under a minute.</p>
+        </div>
+      </details>
+    </section>
+
+    <div class="statusline" aria-hidden="true">
+      <div class="st-l">
+        <span class="st-mode">NORMAL</span>
+        <span class="st-file">meshmog.pdl.wtf</span>
+        <span class="st-meta">[WHITEPILLED]</span>
+      </div>
+      <div class="st-r">
+        <span class="st-meta">go + llama.cpp · mTLS 1.3 · MIT</span>
+        <span class="st-pct">100%</span>
+      </div>
+    </div>
+    <div id="pdl-network"></div>
+  </main>
+
+  <footer class="foot">
+    <img class="janus" src="janus.svg" alt="Plausible Deniability Labs Janus mark" width="64" height="67" loading="lazy">
+    <p>Built by <a href="https://drjoshcsimmons.com?ref=meshmog" rel="noopener">Dr. Josh C. Simmons</a> at <a href="https://pdl.wtf?ref=meshmog" rel="noopener">Plausible Deniability Labs</a>. MIT licensed.</p>
+    <nav class="footlinks" aria-label="Plausible Deniability Labs">
+      <a href="https://pdl.wtf?ref=meshmog" rel="noopener">pdl.wtf</a>
+      <a href="https://basedbench.pdl.wtf?ref=meshmog" rel="noopener">basedbench.pdl.wtf</a>
+      <a href="https://panemog.pdl.wtf?ref=meshmog" rel="noopener">panemog.pdl.wtf</a>
+      <a href="https://skrrt.pdl.wtf?ref=meshmog" rel="noopener">skrrt.pdl.wtf</a>
+      <a href="https://pdl.wtf/halo?ref=meshmog" rel="noopener">pdl.wtf/halo</a>
+      <a href="https://drjoshcsimmons.com?ref=meshmog" rel="noopener">Essays</a>
+      <a href="https://github.com/jcpsimmons/meshmog" rel="noopener">GitHub</a>
+      <a href="https://github.com/jcpsimmons/meshmog/blob/master/CONTRIBUTING.md" rel="noopener">Contributing</a>
+    </nav>
+    <div class="foot-meta">Display font: BigBlue Terminal by VileR (int10h.org), CC BY-SA 4.0.</div>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('[data-copy-id]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var el = document.getElementById(btn.getAttribute('data-copy-id'));
+    navigator.clipboard.writeText(el.innerText.trim()).then(function () {
+      btn.textContent = 'copied';
+      setTimeout(function () { btn.textContent = 'copy'; }, 1200);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-pre]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var code = btn.closest('.step').querySelector('pre').innerText.trim();
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = 'copied';
+      setTimeout(function () { btn.textContent = 'copy'; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ type Remote struct {
 	Layers   []int
 	Tensors  []string // tensors placed on this peer
 	Bytes    uint64
+	Budget   uint64 // memory the peer offers (NewBudgetPlan)
 }
 
 // Plan says which tensors live on which device.
@@ -171,4 +172,149 @@ func Ranges(ls []int) string {
 	}
 	flush()
 	return strings.Join(parts, ",")
+}
+
+// ErrNoFit means the model does not fit in the offered memory.
+type ErrNoFit struct{ Need, Have uint64 }
+
+func (e *ErrNoFit) Error() string {
+	return fmt.Sprintf("model needs %.1f GB but the selected machines offer %.1f GB", float64(e.Need)/1e9, float64(e.Have)/1e9)
+}
+
+// Usable is how much of a memory budget the planner fills with weights; the
+// rest is left for the KV cache, compute buffers and allocator slack.
+func Usable(budget uint64) uint64 {
+	const slack = 512 << 20
+	u := budget / 100 * 94
+	if u <= slack {
+		return 0
+	}
+	return u - slack
+}
+
+// NewBudgetPlan places a model by memory instead of by layer count.
+//
+// Every extra machine in the path adds a network round trip per token, so the
+// plan uses as few peers as possible: the local machine first, then remotes in
+// the order given (callers sort them fastest link first) until the model fits.
+// Layers are then shared among the chosen machines in proportion to their
+// usable memory, which leaves the same relative headroom on each.
+//
+// ctxBytes is the estimated KV cache size; it is charged to the local budget.
+// Remotes that end up with no layers are dropped from the plan.
+func NewBudgetPlan(f *gguf.File, placement string, localBudget uint64, remotes []*Remote, ctxBytes uint64) (*Plan, error) {
+	n := f.Layers()
+	if n == 0 {
+		return nil, fmt.Errorf("%s: no block_count in metadata", f.Path)
+	}
+	if placement != "experts" && placement != "layers" {
+		return nil, fmt.Errorf("placement %q: want experts or layers", placement)
+	}
+	// movable[l] is what leaves this machine when layer l goes to a peer.
+	movable := make([]uint64, n)
+	var fixed, disk uint64
+	for _, t := range f.Tensors {
+		l := gguf.Layer(t.Name)
+		switch {
+		case diskResident(t.Name):
+			disk += t.Size
+		case l < 0 || l >= n, placement == "experts" && !gguf.ExpertRe.MatchString(t.Name):
+			fixed += t.Size
+		default:
+			movable[l] += t.Size
+		}
+	}
+	var total uint64
+	for _, b := range movable {
+		total += b
+	}
+	localCap := Usable(localBudget)
+	if localCap > fixed+ctxBytes {
+		localCap -= fixed + ctxBytes
+	} else {
+		localCap = 0
+	}
+
+	p := &Plan{Placement: placement, NLayers: n, Owner: make([]int, n), DiskBytes: disk}
+	for i := range p.Owner {
+		p.Owner[i] = -1
+	}
+	for _, r := range remotes {
+		r.Layers, r.Tensors, r.Bytes = nil, nil, 0
+	}
+	if total > localCap {
+		// Smallest prefix of remotes that makes the model fit.
+		caps := []uint64{}
+		sum := localCap
+		for _, r := range remotes {
+			if sum >= total {
+				break
+			}
+			c := Usable(r.Budget)
+			caps = append(caps, c)
+			sum += c
+		}
+		if sum < total {
+			return nil, &ErrNoFit{Need: total + fixed + ctxBytes, Have: sum + fixed + ctxBytes}
+		}
+		used := remotes[:len(caps)]
+		// Share layers in proportion to capacity; layers [0, k) go to the
+		// remotes in order, the tail stays local next to the output head.
+		next := 0
+		var assigned uint64
+		for ri, r := range used {
+			target := uint64(float64(total) * float64(caps[ri]) / float64(sum))
+			var got uint64
+			for next < n {
+				lastRemote := ri == len(used)-1
+				over := got+movable[next] > caps[ri]
+				enough := got >= target && !(lastRemote && total-assigned > localCap)
+				if over || enough {
+					break
+				}
+				p.Owner[next] = ri
+				r.Layers = append(r.Layers, next)
+				got += movable[next]
+				assigned += movable[next]
+				next++
+			}
+		}
+		if total-assigned > localCap {
+			return nil, &ErrNoFit{Need: total + fixed + ctxBytes, Have: sum + fixed + ctxBytes}
+		}
+		for _, r := range used {
+			if len(r.Layers) > 0 {
+				p.Remotes = append(p.Remotes, r)
+			}
+		}
+		// Re-index owners after dropping empty remotes.
+		idx := map[*Remote]int{}
+		for i, r := range p.Remotes {
+			idx[r] = i
+		}
+		for l, o := range p.Owner {
+			if o >= 0 {
+				p.Owner[l] = idx[used[o]]
+			}
+		}
+	}
+	for _, t := range f.Tensors {
+		if diskResident(t.Name) {
+			continue
+		}
+		o := -1
+		if l := gguf.Layer(t.Name); l >= 0 && l < n {
+			o = p.Owner[l]
+			if placement == "experts" && !gguf.ExpertRe.MatchString(t.Name) {
+				o = -1
+			}
+		}
+		if o < 0 {
+			p.LocalBytes += t.Size
+			continue
+		}
+		p.Remotes[o].Tensors = append(p.Remotes[o].Tensors, t.Name)
+		p.Remotes[o].Bytes += t.Size
+	}
+	return p, nil
 }

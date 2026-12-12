@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -208,4 +209,28 @@ func withLibDir(env []string, dir string) []string {
 		out = append(out, "DYLD_LIBRARY_PATH="+dir)
 	}
 	return out
+}
+
+var backtraceRe = regexp.MustCompile(`^\d+\s+\S+\s+0x[0-9a-f]+`) // macOS crash backtrace frames
+
+// LastLine returns the last non-empty line of process output, for one-line
+// error messages.
+func LastLine(s string) string {
+	var keep []string
+	for _, l := range strings.Split(s, "\n") {
+		l = strings.TrimSpace(l)
+		if l == "" || backtraceRe.MatchString(l) || strings.HasPrefix(l, "WARNING") || strings.HasPrefix(l, "See:") {
+			continue
+		}
+		keep = append(keep, l)
+	}
+	for i := len(keep) - 1; i >= 0; i-- {
+		if strings.Contains(keep[i], "crash") || strings.Contains(keep[i], "error") || strings.Contains(keep[i], "failed") {
+			return keep[i]
+		}
+	}
+	if len(keep) > 0 {
+		return keep[len(keep)-1]
+	}
+	return "unknown cause"
 }

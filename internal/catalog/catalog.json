@@ -1,0 +1,659 @@
+{
+ "generated": "2026-12-12",
+ "source": "Hugging Face API (file sizes and sha256 are the repo's LFS metadata)",
+ "models": [
+  {
+   "id": "qwen4-35b-a3b",
+   "name": "Qwen4-35B-A3B",
+   "publisher": "Qwen",
+   "repo": "bartowski/Qwen4-35B-A3B-GGUF",
+   "license": "apache-2.0",
+   "params_b": 56.4,
+   "active_b": 3,
+   "moe": true,
+   "layers": 40,
+   "context": 1048576,
+   "arch": "qwen4exp",
+   "tags": [
+    "general",
+    "reasoning",
+    "coding",
+    "vision"
+   ],
+   "blurb": "Current sweet spot. Too big for one 32 GB card at Q4, easy for two machines.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "Qwen4-35B-A3B-Q3_K_M.gguf",
+     "bytes": 29715747104,
+     "sha256": "e36621e05ecf7f35b40ed0b774fed9a0875f7862956842c3b3cb22fe2899b713"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "Qwen4-35B-A3B-Q4_K_M.gguf",
+     "bytes": 37308182816,
+     "sha256": "e460b427a02773d2efb8f7c267460763333991ef46fb7e6db632894f7a2da3e7"
+    },
+    {
+     "name": "Q6_K",
+     "file": "Qwen4-35B-A3B-Q6_K.gguf",
+     "bytes": 53339214112,
+     "sha256": "2b424fdbea8fdc8ca74bd3ebf5b2558c987c33fb083607d331eb07c795fc784d"
+    }
+   ]
+  },
+  {
+   "id": "qwen3-30b-a3b",
+   "name": "Qwen3-30B-A3B",
+   "publisher": "Qwen",
+   "repo": "unsloth/Qwen3-30B-A3B-GGUF",
+   "license": "apache-2.0",
+   "params_b": 30.5,
+   "active_b": 3,
+   "moe": true,
+   "layers": 48,
+   "context": 40960,
+   "arch": "qwen3moe",
+   "tags": [
+    "general",
+    "reasoning"
+   ],
+   "blurb": "Fits a single 24 GB card at Q4. Good first raid.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "Qwen3-30B-A3B-Q3_K_M.gguf",
+     "bytes": 14711847488,
+     "sha256": "a63f06070fccd2e3a329f3bfe5e996709a7f305d04c6acf2c8ae900c4723fffa"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "Qwen3-30B-A3B-Q4_K_M.gguf",
+     "bytes": 18556686912,
+     "sha256": "9f1a24700a339b09c06009b729b5c809e0b64c213b8af5b711b3dbdfd0c5ba48"
+    },
+    {
+     "name": "Q6_K",
+     "file": "Qwen3-30B-A3B-Q6_K.gguf",
+     "bytes": 25092532800,
+     "sha256": "fe1523ba41af72ac07343c537bd55d7cd06ad88d8e8c1b044252d08e31f80cb2"
+    }
+   ]
+  },
+  {
+   "id": "qwen3-coder-30b-a3b-instruct",
+   "name": "Qwen3-Coder-30B-A3B-Instruct",
+   "publisher": "Qwen",
+   "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+   "license": "apache-2.0",
+   "params_b": 30.5,
+   "active_b": 3,
+   "moe": true,
+   "layers": 48,
+   "context": 262144,
+   "arch": "qwen3moe",
+   "tags": [
+    "coding"
+   ],
+   "blurb": "Coding tune of Qwen3 30B. Fits a single 24 GB card at Q4.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "Qwen3-Coder-30B-A3B-Instruct-Q3_K_M.gguf",
+     "bytes": 14711850144,
+     "sha256": "30c83da425db2324444b6a6cecaf4c410038a2ec73a78de2436879dc0316a371"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",
+     "bytes": 18556689568,
+     "sha256": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad"
+    },
+    {
+     "name": "Q6_K",
+     "file": "Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf",
+     "bytes": 25092535456,
+     "sha256": "100b5121d09553fb1af3b873b21fb3ec3da5c306fc5cb09bd338c48e21b10875"
+    }
+   ]
+  },
+  {
+   "id": "qwen3-next-80b-a3b-instruct",
+   "name": "Qwen3-Next-80B-A3B-Instruct",
+   "publisher": "Qwen",
+   "repo": "unsloth/Qwen3-Next-80B-A3B-Instruct-GGUF",
+   "license": "apache-2.0",
+   "params_b": 79.7,
+   "active_b": 3,
+   "moe": true,
+   "layers": 48,
+   "context": 262144,
+   "arch": "qwen3next",
+   "tags": [
+    "general"
+   ],
+   "blurb": "80B weights, 3B active per token. Two or three machines.",
+   "quants": [
+    {
+     "name": "Q2_K",
+     "file": "Qwen3-Next-80B-A3B-Instruct-Q2_K.gguf",
+     "bytes": 29171165984,
+     "sha256": "8926cdacd6bd7425e1e9058bb3642a29253bdf30e10f9d091356363473b1104e"
+    },
+    {
+     "name": "Q3_K_M",
+     "file": "Qwen3-Next-80B-A3B-Instruct-Q3_K_M.gguf",
+     "bytes": 38299874080,
+     "sha256": "7705e294047a8c285b5f86556bef81e12bc9309988a9ad7e806e81cb730a86ee"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf",
+     "bytes": 48506100512,
+     "sha256": "f73551b55e3796526c37772c96227151fa11af328802b8f9865d635104e280fd"
+    }
+   ]
+  },
+  {
+   "id": "gpt-oss-20b",
+   "name": "gpt-oss-20b",
+   "publisher": "OpenAI",
+   "repo": "ggml-org/gpt-oss-20b-GGUF",
+   "license": "apache-2.0",
+   "params_b": 20.9,
+   "active_b": 3.6,
+   "moe": true,
+   "layers": 24,
+   "context": 131072,
+   "arch": "gpt-oss",
+   "tags": [
+    "general",
+    "reasoning",
+    "coding"
+   ],
+   "blurb": "OpenAI's small open model. Runs on one 16 GB card.",
+   "quants": [
+    {
+     "name": "MXFP4",
+     "file": "gpt-oss-20b-MXFP4.gguf",
+     "bytes": 12109566624,
+     "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+    }
+   ]
+  },
+  {
+   "id": "gpt-oss-120b",
+   "name": "gpt-oss-120b",
+   "publisher": "OpenAI",
+   "repo": "ggml-org/gpt-oss-120b-GGUF",
+   "license": "apache-2.0",
+   "params_b": 116.8,
+   "active_b": 5.1,
+   "moe": true,
+   "layers": 36,
+   "context": 131072,
+   "arch": "gpt-oss",
+   "tags": [
+    "general",
+    "reasoning",
+    "coding"
+   ],
+   "blurb": "OpenAI's large open model. 63 GB: a clan-sized download.",
+   "quants": [
+    {
+     "name": "MXFP4",
+     "file": "gpt-oss-120b-MXFP4.gguf",
+     "bytes": 63387346208,
+     "sha256": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d"
+    }
+   ]
+  },
+  {
+   "id": "glm-4.7-flash",
+   "name": "GLM-4.7-Flash",
+   "publisher": "Z.ai",
+   "repo": "unsloth/GLM-4.7-Flash-GGUF",
+   "license": "mit",
+   "params_b": 29.9,
+   "active_b": 0,
+   "moe": true,
+   "layers": 47,
+   "context": 202752,
+   "arch": "deepseek2",
+   "tags": [
+    "general",
+    "coding",
+    "reasoning"
+   ],
+   "blurb": "Fast general model from Z.ai. Single 24 GB card at Q4.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "GLM-4.7-Flash-Q3_K_M.gguf",
+     "bytes": 14614624608,
+     "sha256": "d11329183bbb320f11d025b66c4d546e4b58010381a580708ef2fe7415a92307"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "GLM-4.7-Flash-Q4_K_M.gguf",
+     "bytes": 18312339808,
+     "sha256": "29837ed2c0fc5f51981adf8ac8083fcf80743c598381f13e9f06cbad0498b174"
+    },
+    {
+     "name": "Q8_0",
+     "file": "GLM-4.7-Flash-Q8_0.gguf",
+     "bytes": 31842799968,
+     "sha256": "8c0922b03326932a40315ce92bbee01cc836ad18664268019143c898bdd7dd0b"
+    }
+   ]
+  },
+  {
+   "id": "gemma-4-26b-a4b-it",
+   "name": "gemma-4-26B-A4B-it",
+   "publisher": "Google",
+   "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+   "license": "apache-2.0",
+   "params_b": 25.2,
+   "active_b": 3.8,
+   "moe": true,
+   "layers": 30,
+   "context": 262144,
+   "arch": "gemma4",
+   "tags": [
+    "general",
+    "vision",
+    "reasoning"
+   ],
+   "blurb": "Google's MoE Gemma. Single 24 GB card at Q4.",
+   "quants": [
+    {
+     "name": "UD-Q3_K_M",
+     "file": "gemma-4-26B-A4B-it-UD-Q3_K_M.gguf",
+     "bytes": 12728497888,
+     "sha256": "811882f6df81c8ea204a5d382f196d6bd601245091786912d4c70df41cdfa052"
+    },
+    {
+     "name": "UD-Q4_K_M",
+     "file": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+     "bytes": 16947541728,
+     "sha256": "f2c28b3dc4776931ac6f879e11f203dec637ea0f14267a86ec8f6165f63f293f"
+    },
+    {
+     "name": "UD-Q6_K",
+     "file": "gemma-4-26B-A4B-it-UD-Q6_K.gguf",
+     "bytes": 23172478688,
+     "sha256": "76bf3eee49cca5b076b34a4b575ecd505dabc470512b46f1207b4f9da08385f0"
+    }
+   ]
+  },
+  {
+   "id": "nvidia-nemotron-3.5-lightning-30b-a3b",
+   "name": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+   "publisher": "NVIDIA",
+   "repo": "ggml-org/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
+   "license": "other",
+   "params_b": 31.6,
+   "active_b": 3,
+   "moe": true,
+   "layers": 52,
+   "context": 262144,
+   "arch": "nemotron_h_moe",
+   "tags": [
+    "general",
+    "reasoning"
+   ],
+   "blurb": "NVIDIA's hybrid MoE. Single 24 GB card at Q4.",
+   "quants": [
+    {
+     "name": "Q4_0",
+     "file": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_0.gguf",
+     "bytes": 18898091616,
+     "sha256": "b09a3de2c7459c63590e23f4ddc52670d12dc7c28fd834e71cb6c917423b133b"
+    },
+    {
+     "name": "NVFP4",
+     "file": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4.gguf",
+     "bytes": 19789004320,
+     "sha256": "d713d93d5c9fc5ee4c3e9db1f04577d58eca4c9af6379de9e55c43cecd7c5491"
+    },
+    {
+     "name": "Q8_0",
+     "file": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q8_0.gguf",
+     "bytes": 33585495648,
+     "sha256": "dad34ec5cb8da3147ad8666bde0d59c4c7845e5d070a8011b29108326d741a06"
+    }
+   ]
+  },
+  {
+   "id": "kimi-linear-48b-a3b-instruct",
+   "name": "Kimi-Linear-48B-A3B-Instruct",
+   "publisher": "Moonshot AI",
+   "repo": "bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF",
+   "license": "mit",
+   "params_b": 49.1,
+   "active_b": 3,
+   "moe": true,
+   "layers": 27,
+   "context": 1048576,
+   "arch": "kimi-linear",
+   "tags": [
+    "general"
+   ],
+   "blurb": "Moonshot's linear-attention MoE. Two mid cards.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-Q3_K_M.gguf",
+     "bytes": 22680802720,
+     "sha256": "d63efc0d2824059bb1792e2f023cf3644d44173480530350ddf29cbd17dc146d"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-Q4_K_M.gguf",
+     "bytes": 30061058720,
+     "sha256": "a1a7d865370652221f937163f7e94c99e1f114861335ba4f8666606843f1620f"
+    },
+    {
+     "name": "Q6_K",
+     "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-Q6_K.gguf",
+     "bytes": 40460212128,
+     "sha256": "d44b7f92fe57bca9e034456a576a530b57f036c85f9ce615f90bc3e6827fae9a"
+    }
+   ]
+  },
+  {
+   "id": "llama-4-scout-17b-16e-instruct",
+   "name": "Llama-4-Scout-17B-16E-Instruct",
+   "publisher": "Meta",
+   "repo": "unsloth/Llama-4-Scout-17B-16E-Instruct-GGUF",
+   "license": "other",
+   "params_b": 107.8,
+   "active_b": 17,
+   "moe": true,
+   "layers": 48,
+   "context": 10485760,
+   "arch": "llama4",
+   "tags": [
+    "general",
+    "vision"
+   ],
+   "blurb": "Meta's 108B MoE with 17B active. Slower per token; needs a real clan.",
+   "quants": [
+    {
+     "name": "UD-IQ2_M",
+     "file": "Llama-4-Scout-17B-16E-Instruct-UD-IQ2_M.gguf",
+     "bytes": 39078694400,
+     "sha256": "dcd98d1ab1d1e4b82362f14b082ad338eeca963822415551ce44383e8b6ef946"
+    },
+    {
+     "name": "Q3_K_S",
+     "file": "Llama-4-Scout-17B-16E-Instruct-Q3_K_S.gguf",
+     "bytes": 46740372480,
+     "sha256": "4d7e0b55351613cf8952a49e1460a90b2966f9806f8236f428f9bc7e6543766e"
+    },
+    {
+     "name": "UD-Q3_K_XL",
+     "file": "Llama-4-Scout-17B-16E-Instruct-UD-Q3_K_XL.gguf",
+     "bytes": 49019031040,
+     "sha256": "bcbc2f86b1c62d4624a23de9106da888a71f447283c3396df31919684ac5a70c"
+    }
+   ]
+  },
+  {
+   "id": "minimax-m2",
+   "name": "MiniMax-M2",
+   "publisher": "MiniMax",
+   "repo": "ilintar/MiniMax-M2-GGUF",
+   "license": "mit",
+   "params_b": 228.7,
+   "active_b": 10,
+   "moe": true,
+   "layers": 62,
+   "context": 196608,
+   "arch": "minimax-m2",
+   "tags": [
+    "coding",
+    "reasoning",
+    "general"
+   ],
+   "blurb": "229B agentic coding model, 10B active. Three or more big machines.",
+   "quants": [
+    {
+     "name": "iq2_m",
+     "file": "MiniMax-M2-iq2_m.gguf",
+     "bytes": 74835966208,
+     "sha256": "d7f1d6b61ea7fa78d79f11617b25387973972da11414319d5f8ca741b93bd167"
+    },
+    {
+     "name": "iq4_nl",
+     "file": "MiniMax-M2-iq4_nl.gguf",
+     "bytes": 128999620864,
+     "sha256": "f0b82af1b89b2974e6194c101195d5a18f4e3366ae84c017e677c1f29174f04b"
+    },
+    {
+     "name": "q8_0",
+     "file": "MiniMax-M2-q8_0.gguf",
+     "bytes": 243136871392,
+     "sha256": "a7cdd8e59e1b8c5586353a3d935481b9f691820141f23330674c34e477e29144"
+    }
+   ]
+  },
+  {
+   "id": "mixtral-8x7b-instruct-v0.1",
+   "name": "Mixtral-8x7B-Instruct-v0.1",
+   "publisher": "Mistral AI",
+   "repo": "TheBloke/Mixtral-8x7B-Instruct-v0.1-GGUF",
+   "license": "apache-2.0",
+   "params_b": 46.7,
+   "active_b": 12.9,
+   "moe": true,
+   "layers": 32,
+   "context": 32768,
+   "arch": "llama",
+   "tags": [
+    "general"
+   ],
+   "blurb": "The original open MoE. Old, but runs everywhere.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "mixtral-8x7b-instruct-v0.1.Q3_K_M.gguf",
+     "bytes": 20363356096,
+     "sha256": "bd2e1499e68195f1a6ff151e6fa5c6632acc150b80cca4a3772cbb7ca59d44cd"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "mixtral-8x7b-instruct-v0.1.Q4_K_M.gguf",
+     "bytes": 26441533376,
+     "sha256": "9193684683657e90707087bd1ed19fd0b277ab66358d19edeadc26d6fdec4f53"
+    },
+    {
+     "name": "Q6_K",
+     "file": "mixtral-8x7b-instruct-v0.1.Q6_K.gguf",
+     "bytes": 38378760128,
+     "sha256": "56638f9853b8fff80ac1fd4a91434a1c15c21d4c910811c5458df9ef092615fd"
+    }
+   ]
+  },
+  {
+   "id": "deepseek-v3.1-terminus",
+   "name": "DeepSeek-V3.1-Terminus",
+   "publisher": "DeepSeek",
+   "repo": "unsloth/DeepSeek-V3.1-Terminus-GGUF",
+   "license": "mit",
+   "params_b": 671.0,
+   "active_b": 37,
+   "moe": true,
+   "layers": 61,
+   "context": 163840,
+   "arch": "deepseek2",
+   "tags": [
+    "general",
+    "reasoning",
+    "coding"
+   ],
+   "blurb": "671B. Only the 1.6-bit quant ships as one file. Endgame content.",
+   "quants": [
+    {
+     "name": "UD-TQ1_0",
+     "file": "DeepSeek-V3.1-Terminus-UD-TQ1_0.gguf",
+     "bytes": 163172466560,
+     "sha256": "8a644d0924e7d64da7f920bc8f9fff66fe4c6760cbb7598d91298bb49c731446"
+    }
+   ]
+  },
+  {
+   "id": "qwen2.5-coder-32b-instruct",
+   "name": "Qwen2.5-Coder-32B-Instruct",
+   "publisher": "Qwen",
+   "repo": "bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
+   "license": "apache-2.0",
+   "params_b": 32.8,
+   "active_b": 0,
+   "moe": false,
+   "layers": 64,
+   "context": 32768,
+   "arch": "qwen2",
+   "tags": [
+    "coding"
+   ],
+   "blurb": "Dense coding model. Every token touches every layer, so splits cost more.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "Qwen2.5-Coder-32B-Instruct-Q3_K_M.gguf",
+     "bytes": 15935048672,
+     "sha256": "98a9c52ad7727f72759055ec204cd8111fdf46210cdeac0c07fa78cbc71c1177"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "Qwen2.5-Coder-32B-Instruct-Q4_K_M.gguf",
+     "bytes": 19851336672,
+     "sha256": "8e2fd78ff55e7cdf577fda257bac2776feb7d73d922613caf35468073807e815"
+    },
+    {
+     "name": "Q6_K",
+     "file": "Qwen2.5-Coder-32B-Instruct-Q6_K.gguf",
+     "bytes": 26886155232,
+     "sha256": "99c4f668b96cd9e2f0d1c5af811124f59559d8d13da65892993eaa8bca14dc13"
+    }
+   ]
+  },
+  {
+   "id": "devstral-small-2-24b-instruct-2512",
+   "name": "Devstral-Small-2-24B-Instruct-2512",
+   "publisher": "Mistral AI",
+   "repo": "bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF",
+   "license": "apache-2.0",
+   "params_b": 23.6,
+   "active_b": 0,
+   "moe": false,
+   "layers": 40,
+   "context": 393216,
+   "arch": "mistral3",
+   "tags": [
+    "coding",
+    "vision"
+   ],
+   "blurb": "Dense agentic coding model from Mistral. One 16 GB card.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "mistralai_Devstral-Small-2-24B-Instruct-2512-Q3_K_M.gguf",
+     "bytes": 11474611072,
+     "sha256": "b46c271d20e9268f94a52cb865374de9ba59c75d7466bf6bd6a240763282af22"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "mistralai_Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+     "bytes": 14334438272,
+     "sha256": "bfd11c8679c6b81eb43763505465d7dcfa72e460ab1c220ecc235a3efadd7f7f"
+    },
+    {
+     "name": "Q6_K",
+     "file": "mistralai_Devstral-Small-2-24B-Instruct-2512-Q6_K.gguf",
+     "bytes": 19346467712,
+     "sha256": "a3e7b51f00baac8d9a840d1ae2277dab3c0aa7e91087548c40cfb1ccc18a923d"
+    }
+   ]
+  },
+  {
+   "id": "gemma-3-27b-it",
+   "name": "gemma-3-27b-it",
+   "publisher": "Google",
+   "repo": "bartowski/google_gemma-3-27b-it-GGUF",
+   "license": "gemma",
+   "params_b": 27.0,
+   "active_b": 0,
+   "moe": false,
+   "layers": 62,
+   "context": 131072,
+   "arch": "gemma3",
+   "tags": [
+    "general",
+    "vision"
+   ],
+   "blurb": "Dense general model from Google.",
+   "quants": [
+    {
+     "name": "Q3_K_M",
+     "file": "google_gemma-3-27b-it-Q3_K_M.gguf",
+     "bytes": 13437356672,
+     "sha256": "9eabf6ef615b50ffb59f52751fe4789a036e0815b0dac42ab9774fd157b54831"
+    },
+    {
+     "name": "Q4_K_M",
+     "file": "google_gemma-3-27b-it-Q4_K_M.gguf",
+     "bytes": 16546404992,
+     "sha256": "4e83142e3ad3719ac61334f70a956dcc60bbba8adb29de5114161310bb9f7170"
+    },
+    {
+     "name": "Q6_K",
+     "file": "google_gemma-3-27b-it-Q6_K.gguf",
+     "bytes": 22166690432,
+     "sha256": "bb33daa83fab45a9323358fddc059df9fae3b5934461a7294ad20741ec5c3682"
+    }
+   ]
+  },
+  {
+   "id": "qwen3.8-27b",
+   "name": "Qwen3.8-27B",
+   "publisher": "Qwen",
+   "repo": "unsloth/Qwen3.8-27B-GGUF",
+   "license": "apache-2.0",
+   "params_b": 27.3,
+   "active_b": 0,
+   "moe": false,
+   "layers": 64,
+   "context": 262144,
+   "arch": "qwen35",
+   "tags": [
+    "general",
+    "reasoning",
+    "coding",
+    "vision"
+   ],
+   "blurb": "Dense general model from Qwen.",
+   "quants": [
+    {
+     "name": "UD-IQ3_XXS",
+     "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+     "bytes": 10934860704,
+     "sha256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee"
+    },
+    {
+     "name": "UD-Q4_K_M",
+     "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+     "bytes": 16564259744,
+     "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"
+    },
+    {
+     "name": "Q8_0",
+     "file": "Qwen3.8-27B-Q8_0.gguf",
+     "bytes": 29047086048,
+     "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348"
+    }
+   ]
+  }
+ ]
+}
