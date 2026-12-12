@@ -116,7 +116,7 @@
   const raidUsable = () => { const a = activeRaid(); return a && (a.raid.state === "ready" || a.raid.state === "generating"); };
 
   // ---------- status line + spinner ----------
-  const FRAMES = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
+  const FRAMES = ["·", "∶", "∴", "∷", "∵", "∷", "∴", "∶"];
   let frame = 0, busyText = "", busySince = 0;
   function setBusy(text) {
     if (text && text !== busyText) busySince = busyText ? busySince : Date.now();
@@ -238,7 +238,7 @@
     const m = me();
     const where = S.clan ? `clan <b>${esc(S.clan.name)}</b>` : "no clan yet";
     add(el(
-      `<span class="star">✻</span> <b>Welcome to meshmog</b>\n\n` +
+      `<span class="star">∴</span> <b>Welcome to meshmog</b>\n\n` +
       `  <span class="dim">Pool GPUs with friends. Run models none of you could run alone.</span>\n\n` +
       `  <span class="dim">${esc(m.member.handle)} · ${esc(m.accel)} · lends ${gb(m.member.hw.budget_bytes, 0)} · ${where}</span>`,
       "welcome"));

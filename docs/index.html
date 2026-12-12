@@ -24,7 +24,7 @@
 <style>
 :root {
   --bg: #1a1a1a; --panel: #201f1e; --fg: #e8e6e3; --dim: #a09d98; --faint: #8a8680;
-  --accent: #e6c65c; --blue: #b1b9f9; --green: #4eba65; --red: #ff6b80; --yellow: #e5c07b;
+  --accent: #ffffff; --blue: #b1b9f9; --green: #4eba65; --red: #ff6b80; --yellow: #e5c07b;
   --line: #3a3835;
   --font: "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
@@ -40,6 +40,7 @@ nav .logo { color: var(--fg); font-weight: 700; margin-right: auto; }
 nav a { color: var(--dim); }
 nav a.gh { color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; }
 h1 { font-size: clamp(30px, 5.2vw, 50px); line-height: 1.12; margin: 34px 0 18px; letter-spacing: -0.02em; font-weight: 700; }
+h1 { color: var(--dim); }
 h1 em { font-style: normal; color: var(--accent); }
 h2 { font-size: clamp(22px, 3vw, 29px); line-height: 1.25; margin: 0 0 14px; letter-spacing: -0.01em; }
 h3 { font-size: 16px; margin: 0 0 6px; color: var(--fg); }
@@ -110,7 +111,7 @@ th { text-align: left; color: var(--faint); font-weight: 400; padding: 4px 12px 
 td { padding: 6px 12px 6px 0; border-bottom: 1px solid #2a2927; color: var(--dim); vertical-align: top; }
 td.w, td b { color: var(--fg); font-weight: 400; }
 .pill { font-size: 12px; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
-.pill.clan { background: #39331c; color: var(--accent); }
+.pill.clan { background: #343230; color: var(--accent); }
 .pill.solo { background: #1f3325; color: var(--green); }
 .pill.no { background: #2a2927; color: var(--faint); }
 .scroll { overflow-x: auto; }
@@ -186,7 +187,7 @@ td.w { white-space: nowrap; }
 
   <div class="term" aria-label="A meshmog session">
     <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:9440, the app runs in your browser</span></div>
-<pre><span class="welcome"><span class="a">✻</span> Welcome to <b>meshmog</b>  <span class="f">night shift · 2 machines</span></span>
+<pre><span class="welcome"><span class="a">∴</span> Welcome to <b>meshmog</b>  <span class="f">night shift · 2 machines</span></span>
 
 <span class="prompt">&gt; /raid qwen4-35b-a3b</span>
 
