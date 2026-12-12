@@ -116,7 +116,7 @@
   const raidUsable = () => { const a = activeRaid(); return a && (a.raid.state === "ready" || a.raid.state === "generating"); };
 
   // ---------- status line + spinner ----------
-  const FRAMES = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
+  const FRAMES = ["·", "∶", "∴", "∷", "∵", "∷", "∴", "∶"];
   let frame = 0, busyText = "", busySince = 0;
   function setBusy(text) {
     if (text && text !== busyText) busySince = busyText ? busySince : Date.now();
@@ -238,7 +238,7 @@
     const m = me();
     const where = S.clan ? `clan <b>${esc(S.clan.name)}</b>` : "no clan yet";
     add(el(
-      `<span class="star">✻</span> <b>Welcome to meshmog</b>\n\n` +
+      `<span class="star">∴</span> <b>Welcome to meshmog</b>\n\n` +
       `  <span class="dim">Pool GPUs with friends. Run models none of you could run alone.</span>\n\n` +
       `  <span class="dim">${esc(m.member.handle)} · ${esc(m.accel)} · lends ${gb(m.member.hw.budget_bytes, 0)} · ${where}</span>`,
       "welcome"));
@@ -552,7 +552,7 @@
     setBusy("");
   }
 
-  const PRO_URL = "https://meshmog.pdl.wtf/#pro";
+  const PRO_URL = "https://meshmog.pdl.wtf/#pricing";
   function proPitch(feature) {
     tool("Pro", "$30/month per clan",
       `${feature ? `<span class="fg">${esc(feature)}</span> is part of meshmog Pro.\n\n` : ""}` +
@@ -562,6 +562,7 @@
       `  <span class="fg">Fair-share ledger</span>: tokens each member used against GPU time each lent\n` +
       `  <span class="fg">Auto-tune</span>: measures every placement on your real links and keeps the fastest\n\n` +
       `Everything else is free and MIT licensed, and stays that way.\n` +
+      (S.clan ? `Your clan ID, for checkout: <span class="fg">${esc(S.clan.id)}</span>\n` : "") +
       `Get a license at <a href="${PRO_URL}" target="_blank" rel="noopener">${PRO_URL.replace("https://", "")}</a>, then ${cmdLink("/license")} to install it.`);
   }
   function showPro() {
