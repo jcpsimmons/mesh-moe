@@ -165,6 +165,9 @@ func (c *canvas) set(x, y int, r rune, color string, bold, dim bool) {
 	if x < 0 || y < 0 || x >= c.w || y >= c.h {
 		return
 	}
+	if r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) {
+		r = ' '
+	}
 	c.cells[y][x] = cell{r, color, bold, dim}
 }
 

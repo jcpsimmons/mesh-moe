@@ -128,28 +128,40 @@ func verifyPeer(raw [][]byte) (string, error) {
 	return pid, nil
 }
 
-func (id *Identity) base() *tls.Config {
+func (id *Identity) baseFor(expectedPeerID string) *tls.Config {
 	return &tls.Config{
 		MinVersion:   tls.VersionTLS13,
 		Certificates: []tls.Certificate{id.Cert},
 		NextProtos:   []string{"h2"},
 		VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
-			_, err := verifyPeer(raw)
-			return err
+			pid, err := verifyPeer(raw)
+			if err != nil {
+				return err
+			}
+			if expectedPeerID != "" && pid != expectedPeerID {
+				return fmt.Errorf("peer id mismatch: got %s, want %s", pid, expectedPeerID)
+			}
+			return nil
 		},
 	}
 }
 
 // ServerTLS requires and key-verifies a client certificate (mutual TLS).
 func (id *Identity) ServerTLS() *tls.Config {
-	c := id.base()
+	c := id.baseFor("")
 	c.ClientAuth = tls.RequireAnyClientCert
 	return c
 }
 
 // ClientTLS presents our cert and key-verifies the server's.
 func (id *Identity) ClientTLS() *tls.Config {
-	c := id.base()
+	return id.ClientTLSFor("")
+}
+
+// ClientTLSFor presents our cert and pins the server's key-derived peer ID
+// when expectedPeerID is non-empty.
+func (id *Identity) ClientTLSFor(expectedPeerID string) *tls.Config {
+	c := id.baseFor(expectedPeerID)
 	c.InsecureSkipVerify = true // replaced by VerifyPeerCertificate (key-bound ids, no CA)
 	return c
 }

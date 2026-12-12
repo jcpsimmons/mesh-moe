@@ -14,7 +14,8 @@ type PeerStats struct {
 	BandwidthMbps float64 // EWMA of observed transfer throughput
 	Trust         float64 // 0..1, starts at 0.5
 	Failures      int
-	Blacklisted   bool
+	Offline       bool // transient liveness mark; cleared on ObserveRTT
+	Blacklisted   bool // integrity ban (permanent)
 	AuditsPassed  uint64
 	AuditsFailed  uint64
 	LastSeen      time.Time
@@ -45,7 +46,7 @@ func ewma(old, v, a float64) float64 {
 	return a*v + (1-a)*old
 }
 
-// ObserveRTT records a probe round-trip.
+// ObserveRTT records a probe round-trip and clears transient liveness marks.
 func (s *Selector) ObserveRTT(addr, id string, d time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -55,6 +56,11 @@ func (s *Selector) ObserveRTT(addr, id string, d time.Duration) {
 	}
 	p.RTTms = ewma(p.RTTms, float64(d.Microseconds())/1000, s.alpha)
 	p.LastSeen = time.Now()
+	p.Failures = 0
+	p.Offline = false
+	if !p.Blacklisted && p.Trust < 0.5 {
+		p.Trust = 0.5
+	}
 }
 
 // ObserveTransfer records a completed transfer for bandwidth estimation.
@@ -71,7 +77,8 @@ func (s *Selector) ObserveTransfer(addr string, bytes int, d time.Duration) {
 	p.Failures = 0
 }
 
-// ObserveFailure penalises a peer; repeated failures blacklist it.
+// ObserveFailure records a transient transport/probe failure; repeated failures
+// mark the peer offline until the next successful probe.
 func (s *Selector) ObserveFailure(addr string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -79,7 +86,7 @@ func (s *Selector) ObserveFailure(addr string) {
 	p.Failures++
 	p.Trust = max(0, p.Trust-0.1)
 	if p.Failures >= 5 {
-		p.Blacklisted = true
+		p.Offline = true
 	}
 }
 
@@ -134,7 +141,7 @@ func (s *Selector) Rank(addrs []string, bytes int) []string {
 	var out []sc
 	for _, a := range addrs {
 		p := s.get(a)
-		if p.Blacklisted {
+		if p.Blacklisted || p.Offline {
 			continue
 		}
 		out = append(out, sc{a, s.scoreLocked(p, bytes)})
@@ -167,9 +174,16 @@ func (s *Selector) Snapshot() []PeerStats {
 	return out
 }
 
-// IsBlacklisted reports whether addr is banned.
+// IsBlacklisted reports whether addr is permanently banned for integrity violations.
 func (s *Selector) IsBlacklisted(addr string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.get(addr).Blacklisted
+}
+
+// IsOffline reports whether addr is temporarily offline from repeated failures.
+func (s *Selector) IsOffline(addr string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.get(addr).Offline
 }

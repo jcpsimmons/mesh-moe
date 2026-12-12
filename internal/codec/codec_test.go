@@ -130,3 +130,19 @@ func TestByteSplitLossyRatio(t *testing.T) {
 		t.Fatalf("lossy frame too large: %d", len(frame))
 	}
 }
+
+func TestByteSplitRejectsGiantCount(t *testing.T) {
+	// "BS2" | mbits=10 | count=0xffffffff | expLen=0
+	frame := []byte{'B', 'S', '2', 10, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0}
+	if _, err := ByteSplitDecode(frame); err == nil {
+		t.Fatal("expected giant count to fail")
+	}
+	if _, err := DecodeTensor(&mogv1.TensorPayload{
+		Dtype: "fp16",
+		Shape: []uint32{4},
+		Codec: mogv1.CompressionCodec_COMPRESSION_CODEC_BYTE_SPLIT_ZSTD,
+		Data:  []byte{'B', 'S', '2', 10, 8, 0, 0, 0, 0, 0, 0, 0},
+	}); err == nil {
+		t.Fatal("expected shape/count mismatch to fail")
+	}
+}

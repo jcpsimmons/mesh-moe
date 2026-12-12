@@ -17,18 +17,44 @@ import (
 )
 
 var (
-	detectMu   sync.Mutex
-	detectAt   time.Time
-	detectLast *mogv1.GpuInfo
+	detectMu         sync.Mutex
+	detectAt         time.Time
+	detectLast       *mogv1.GpuInfo
+	detectRefreshing bool
 )
 
-// Detect reports the local accelerator. Results are cached for 2s.
+const detectTTL = 10 * time.Second
+
+// Detect reports the local accelerator. After the initial synchronous probe,
+// refreshes happen asynchronously so NodeStatus RTT probes never block on
+// nvidia-smi.
 func Detect() *mogv1.GpuInfo {
 	detectMu.Lock()
-	defer detectMu.Unlock()
-	if detectLast != nil && time.Since(detectAt) < 2*time.Second {
-		return clone(detectLast)
+	if detectLast != nil {
+		snap := clone(detectLast)
+		needRefresh := !detectRefreshing && time.Since(detectAt) >= detectTTL
+		if needRefresh {
+			detectRefreshing = true
+			go func() {
+				g := probeGPU()
+				detectMu.Lock()
+				detectLast, detectAt, detectRefreshing = g, time.Now(), false
+				detectMu.Unlock()
+			}()
+		}
+		detectMu.Unlock()
+		return snap
 	}
+	detectMu.Unlock()
+
+	g := probeGPU()
+	detectMu.Lock()
+	detectLast, detectAt = g, time.Now()
+	detectMu.Unlock()
+	return clone(g)
+}
+
+func probeGPU() *mogv1.GpuInfo {
 	g := &mogv1.GpuInfo{Api: "cpu", Name: runtime.GOARCH + " CPU"}
 	g.Hostname, _ = os.Hostname()
 	g.Hostname = strings.TrimSuffix(strings.SplitN(g.Hostname, ".", 2)[0], ".local")
@@ -58,8 +84,7 @@ func Detect() *mogv1.GpuInfo {
 			}
 		}
 	}
-	detectLast, detectAt = g, time.Now()
-	return clone(g)
+	return g
 }
 
 func clone(g *mogv1.GpuInfo) *mogv1.GpuInfo {

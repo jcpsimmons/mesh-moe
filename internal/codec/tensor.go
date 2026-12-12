@@ -43,17 +43,20 @@ func DecodeTensor(p *mogv1.TensorPayload) ([]float32, error) {
 	if p.Dtype != "fp16" {
 		return nil, fmt.Errorf("unsupported dtype %q", p.Dtype)
 	}
+	want := 1
+	for _, d := range p.Shape {
+		if d == 0 || int(d) > maxByteSplitElems/want {
+			return nil, fmt.Errorf("invalid tensor shape %v", p.Shape)
+		}
+		want *= int(d)
+	}
 	raw := p.Data
 	switch p.Codec {
 	case mogv1.CompressionCodec_COMPRESSION_CODEC_BYTE_SPLIT_ZSTD, mogv1.CompressionCodec_COMPRESSION_CODEC_FP8_QUANT:
 		var err error
-		if raw, err = ByteSplitDecode(p.Data); err != nil {
+		if raw, err = ByteSplitDecodeMax(p.Data, want); err != nil {
 			return nil, err
 		}
-	}
-	want := 1
-	for _, d := range p.Shape {
-		want *= int(d)
 	}
 	if len(raw) != 2*want {
 		return nil, fmt.Errorf("tensor size %d bytes, shape wants %d", len(raw), 2*want)

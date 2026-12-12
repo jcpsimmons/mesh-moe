@@ -21,6 +21,12 @@ import (
 // That converges on full membership for swarms of tens to low hundreds of
 // nodes. The Providers/Refresh interface is what a libp2p Kademlia backend
 // (provider records keyed by model/layer/expert) replaces for larger swarms.
+const (
+	maxKnownPeers      = 256
+	maxGossipPerResp   = 64
+	evictAfterFailures = 20
+)
+
 type Registry struct {
 	Self     string
 	ModelID  string
@@ -31,6 +37,9 @@ type Registry struct {
 
 	mu        sync.RWMutex
 	addrs     map[string]bool
+	byDial    map[string]bool
+	bootstrap map[string]bool
+	failures  map[string]int
 	ids       map[string]string
 	providers map[model.Key][]string
 	hosted    map[string][]model.Key
@@ -40,25 +49,33 @@ type Registry struct {
 func NewRegistry(self, modelID string, bootstrap []string, pool *Pool, sel *scheduler.Selector) *Registry {
 	r := &Registry{
 		Self: self, ModelID: modelID, Pool: pool, Selector: sel, Log: slog.Default(),
-		addrs: map[string]bool{}, ids: map[string]string{},
+		addrs: map[string]bool{}, byDial: map[string]bool{}, bootstrap: map[string]bool{}, failures: map[string]int{},
+		ids:       map[string]string{},
 		providers: map[model.Key][]string{}, hosted: map[string][]model.Key{},
 		status: map[string]*mogv1.StatusResponse{},
 	}
 	for _, a := range bootstrap {
-		if a != "" && a != self {
+		_, dial := SplitPeerAddr(a)
+		if a != "" && dial != self {
 			r.addrs[a] = true
+			r.byDial[dial] = true
+			r.bootstrap[a] = true
 		}
 	}
 	return r
 }
 
-// Learn adds an address (e.g. a peer that probed us).
+// Learn adds an address (e.g. a peer that probed us) up to the table cap.
 func (r *Registry) Learn(addr string) {
-	if addr == "" || addr == r.Self {
+	_, dial := SplitPeerAddr(addr)
+	if addr == "" || dial == r.Self {
 		return
 	}
 	r.mu.Lock()
-	r.addrs[addr] = true
+	if !r.addrs[addr] && !r.byDial[dial] && len(r.addrs) < maxKnownPeers {
+		r.addrs[addr] = true
+		r.byDial[dial] = true
+	}
 	r.mu.Unlock()
 }
 
@@ -99,10 +116,33 @@ func (r *Registry) probe(ctx context.Context, addrs []string) {
 			if err != nil {
 				r.Selector.ObserveFailure(a)
 				r.Log.Debug("peer probe failed", "addr", a, "err", err)
+				var evict bool
+				r.mu.Lock()
+				delete(r.status, a)
+				delete(r.hosted, a)
+				r.failures[a]++
+				if !r.bootstrap[a] && r.failures[a] >= evictAfterFailures {
+					_, dial := SplitPeerAddr(a)
+					delete(r.addrs, a)
+					delete(r.byDial, dial)
+					delete(r.ids, a)
+					delete(r.failures, a)
+					evict = true
+				}
+				r.rebuildLocked()
+				r.mu.Unlock()
+				if evict {
+					r.Pool.Drop(a)
+				}
 				return
 			}
 			if st.GetModelId() != r.ModelID {
 				r.Log.Debug("peer serves another model", "addr", a, "model", st.GetModelId())
+				r.mu.Lock()
+				delete(r.status, a)
+				delete(r.hosted, a)
+				r.rebuildLocked()
+				r.mu.Unlock()
 				return
 			}
 			r.Selector.ObserveRTT(a, st.GetPeerId(), rtt)
@@ -111,12 +151,20 @@ func (r *Registry) probe(ctx context.Context, addrs []string) {
 				keys = append(keys, model.Key{Layer: c.GetLayerId(), Expert: c.GetExpertId()})
 			}
 			r.mu.Lock()
+			r.failures[a] = 0
 			r.ids[a] = st.GetPeerId()
 			r.status[a] = st
 			r.hosted[a] = keys
+			added := 0
 			for _, g := range st.GetKnownPeers() {
-				if g != r.Self && g != "" {
+				if added >= maxGossipPerResp || len(r.addrs) >= maxKnownPeers {
+					break
+				}
+				_, dial := SplitPeerAddr(g)
+				if g != "" && dial != r.Self && !r.addrs[g] && !r.byDial[dial] {
 					r.addrs[g] = true
+					r.byDial[dial] = true
+					added++
 				}
 			}
 			r.rebuildLocked()

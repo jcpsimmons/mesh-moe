@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"golang.org/x/sync/singleflight"
 
@@ -20,7 +21,9 @@ type Group struct{ g singleflight.Group }
 
 func (g *Group) Do(ctx context.Context, k model.Key, fn func(context.Context) (*engine.ExpertWeights, error)) (*engine.ExpertWeights, error, bool) {
 	ch := g.g.DoChan(fmt.Sprintf("%d/%d", k.Layer, k.Expert), func() (any, error) {
-		return fn(context.WithoutCancel(ctx))
+		fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 60*time.Second)
+		defer cancel()
+		return fn(fctx)
 	})
 	select {
 	case r := <-ch:

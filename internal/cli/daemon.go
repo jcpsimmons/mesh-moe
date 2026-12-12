@@ -18,13 +18,13 @@ func newDaemon(g *globals) *cobra.Command {
 		listen, advertise, control, mode string
 		bootstrap                        []string
 		serve, insecureFlag, tamper      bool
-		glowie                           bool
+		glowie, allowAnyPeer             bool
 		localOnly, sigma                 bool
 		maxBW                            float64
 		backend, gguf, llamaBin, role    string
 		placement                        string
 		remoteLayers, ctxSize            int
-		allow, llamaArgs                 []string
+		allow, allowHosts, llamaArgs     []string
 	)
 	cmd := &cobra.Command{
 		Use:     "maxx",
@@ -77,8 +77,10 @@ Pass --sigma (alias: --local-only) for a lone-wolf single-machine baseline.`,
 			set("remote-layers", func() { gc.RemoteLayers = remoteLayers })
 			set("ctx-size", func() { gc.CtxSize = ctxSize })
 			set("allow-peer", func() { gc.AllowPeers = allow })
+			set("allow-any-peer", func() { gc.AllowAnyPeer = allowAnyPeer })
+			set("allow-host", func() { gc.AllowHosts = allowHosts })
 			set("llama-arg", func() { gc.LlamaArgs = llamaArgs })
-			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 			defer stop()
 			if gc.Backend == "larping" {
 				gc.Backend = "synthetic"
@@ -87,6 +89,7 @@ Pass --sigma (alias: --local-only) for a lone-wolf single-machine baseline.`,
 				return runGPUDaemon(ctx, c, localOnly || sigma)
 			}
 			d, err := node.StartDaemon(ctx, node.DaemonConfig{
+				KeyDir: expand(c.DataDir),
 				Node: node.Options{
 					Dir: c.ModelDir(), Mode: c.Runtime.Mode,
 					HotBytes:        uint64(c.Runtime.VRAMCacheMB) << 20,
@@ -133,7 +136,9 @@ Pass --sigma (alias: --local-only) for a lone-wolf single-machine baseline.`,
 	f.BoolVar(&localOnly, "local-only", false, "llama backend: ignore peer GPUs and run the whole model here (baseline)")
 	f.BoolVar(&sigma, "sigma", false, "llama backend: lone-wolf mode, ignore peer GPUs and run everything locally (alias for --local-only)")
 	f.StringArrayVar(&llamaArgs, "llama-arg", nil, "llama backend: extra argument for llama-server (repeatable)")
-	f.StringSliceVar(&allow, "allow-peer", nil, "llama backend host: peer id allowed to use this GPU (repeatable; default any authenticated peer)")
+	f.StringSliceVar(&allow, "allow-peer", nil, "llama backend host: peer id allowed to use this GPU (repeatable; required for host unless --allow-any-peer)")
+	f.BoolVar(&allowAnyPeer, "allow-any-peer", false, "llama backend host: allow any authenticated peer to use this GPU")
+	f.StringSliceVar(&allowHosts, "allow-host", nil, "llama backend client: peer id allowed to serve as a remote GPU host (repeatable)")
 	return cmd
 }
 
@@ -159,7 +164,8 @@ func runGPUDaemon(ctx context.Context, c *Config, localOnly bool) error {
 	}, node.GPUConfig{
 		DataDir: expand(c.DataDir), LlamaBin: expand(gc.LlamaBin), ModelPath: expand(gc.ModelFile),
 		Serve: serve, Client: client, Placement: gc.Placement, RemoteLayers: gc.RemoteLayers,
-		CtxSize: gc.CtxSize, AllowPeers: gc.AllowPeers, PeerWait: 20 * time.Second, ExtraArgs: gc.LlamaArgs, LocalOnly: localOnly,
+		CtxSize: gc.CtxSize, AllowPeers: gc.AllowPeers, AllowAnyPeer: gc.AllowAnyPeer, AllowHosts: gc.AllowHosts,
+		PeerWait: 20 * time.Second, ExtraArgs: gc.LlamaArgs, LocalOnly: localOnly,
 	})
 	if err != nil {
 		return err

@@ -61,10 +61,19 @@ type chatTurn struct {
 }
 
 type (
-	genTok    string
-	genEnd    struct{ s *mogv1.GenerateStats }
-	genErr    struct{ err error }
-	genClosed struct{}
+	genTok struct {
+		id uint64
+		s  string
+	}
+	genEnd struct {
+		id uint64
+		s  *mogv1.GenerateStats
+	}
+	genErr struct {
+		id  uint64
+		err error
+	}
+	genClosed struct{ id uint64 }
 )
 
 type chatModel struct {
@@ -74,6 +83,7 @@ type chatModel struct {
 	vp        viewport.Model
 	turns     []chatTurn
 	busy      bool
+	genID     uint64
 	ch        chan tea.Msg
 	cancel    context.CancelFunc
 	w, h      int
@@ -85,34 +95,39 @@ type chatModel struct {
 
 func (m *chatModel) Init() tea.Cmd { return tea.Batch(m.g.Init(), textinput.Blink) }
 
-func listen(ch chan tea.Msg) tea.Cmd {
+func listen(id uint64, ch chan tea.Msg) tea.Cmd {
 	return func() tea.Msg {
 		msg, ok := <-ch
 		if !ok {
-			return genClosed{}
+			return genClosed{id: id}
 		}
 		return msg
 	}
 }
 
 func (m *chatModel) send(prompt string) tea.Cmd {
-	var hist []*mogv1.ChatTurn
-	done := m.turns
-	if len(done) > m.keep {
-		done = done[len(done)-m.keep:]
-	}
-	for _, t := range done {
-		if t.err != "" || t.text == "" {
+	var clean []*mogv1.ChatTurn
+	for i := 0; i+1 < len(m.turns); i += 2 {
+		u, a := m.turns[i], m.turns[i+1]
+		if !u.user || a.user || a.err != "" || a.text == "" {
 			continue
 		}
-		role := "assistant"
-		if t.user {
-			role = "user"
-		}
-		hist = append(hist, &mogv1.ChatTurn{Role: role, Content: t.text})
+		clean = append(clean,
+			&mogv1.ChatTurn{Role: "user", Content: u.text},
+			&mogv1.ChatTurn{Role: "assistant", Content: a.text},
+		)
 	}
+	if m.keep > 0 && len(clean) > m.keep {
+		clean = clean[len(clean)-m.keep:]
+		if len(clean) > 0 && clean[0].GetRole() != "user" {
+			clean = clean[1:]
+		}
+	}
+	hist := clean
 	m.turns = append(m.turns, chatTurn{user: true, text: prompt}, chatTurn{})
 	m.busy = true
+	m.genID++
+	gid := m.genID
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancel = cancel
 	ch := make(chan tea.Msg, 256)
@@ -121,7 +136,7 @@ func (m *chatModel) send(prompt string) tea.Cmd {
 		defer close(ch)
 		st, err := m.cl.Generate(ctx, &mogv1.GenerateRequest{Prompt: prompt, MaxTokens: uint32(m.maxTokens), History: hist})
 		if err != nil {
-			ch <- genErr{err}
+			ch <- genErr{id: gid, err: err}
 			return
 		}
 		for {
@@ -130,17 +145,17 @@ func (m *chatModel) send(prompt string) tea.Cmd {
 				return
 			}
 			if err != nil {
-				ch <- genErr{err}
+				ch <- genErr{id: gid, err: err}
 				return
 			}
 			if ev.GetDone() {
-				ch <- genEnd{ev.GetStats()}
+				ch <- genEnd{id: gid, s: ev.GetStats()}
 				return
 			}
-			ch <- genTok(ev.GetText())
+			ch <- genTok{id: gid, s: ev.GetText()}
 		}
 	}()
-	return listen(ch)
+	return listen(gid, ch)
 }
 
 func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -194,23 +209,35 @@ func (m *chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, c
 	case genTok:
-		m.turns[len(m.turns)-1].text += string(msg)
+		if msg.id != m.genID {
+			return m, nil
+		}
+		m.turns[len(m.turns)-1].text += msg.s
 		m.refresh()
-		return m, listen(m.ch)
+		return m, listen(m.genID, m.ch)
 	case genEnd:
+		if msg.id != m.genID {
+			return m, nil
+		}
 		s := msg.s
 		m.turns[len(m.turns)-1].stats = fmt.Sprintf("%.1f tok/s · %d tokens · %s over the tunnel · %.0f RPC frames/token",
 			s.GetGenTokensPerSec(), s.GetGeneratedTokens(), human(s.GetBytesFetched()),
 			float64(s.GetRemoteCalls())/math.Max(1, float64(s.GetGeneratedTokens())))
 		m.busy = false
 		m.refresh()
-		return m, listen(m.ch)
+		return m, listen(m.genID, m.ch)
 	case genErr:
+		if msg.id != m.genID {
+			return m, nil
+		}
 		m.turns[len(m.turns)-1].err = msg.err.Error()
 		m.busy = false
 		m.refresh()
-		return m, listen(m.ch)
+		return m, listen(m.genID, m.ch)
 	case genClosed:
+		if msg.id != m.genID {
+			return m, nil
+		}
 		m.busy = false
 		if len(m.queued) > 0 {
 			p := m.queued[0]

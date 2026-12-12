@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"strings"
 	"time"
 
 	"golang.org/x/time/rate"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/keepalive"
 
 	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 	"github.com/jcpsimmons/meshmog/internal/cache"
@@ -23,6 +25,7 @@ import (
 // DaemonConfig is everything `meshmog maxx` needs.
 type DaemonConfig struct {
 	Node          Options
+	KeyDir        string // directory holding identity.key; defaults to Node.Dir
 	Listen        string
 	Advertise     string // address peers should dial; defaults to Listen
 	Control       string // loopback address for the CLI
@@ -54,7 +57,14 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		log = slog.Default()
 		cfg.Node.Log = log
 	}
-	id, _, err := identity.LoadOrCreate(cfg.Node.Dir)
+	if cfg.Control != "" && !isLoopbackAddr(cfg.Control) {
+		return nil, fmt.Errorf("control address %q must be loopback", cfg.Control)
+	}
+	keyDir := cfg.KeyDir
+	if keyDir == "" {
+		keyDir = cfg.Node.Dir
+	}
+	id, _, err := identity.LoadOrCreate(keyDir)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +88,9 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 		peerLis.Close()
 		return nil, fmt.Errorf("load manifest (run `meshmog redpill` first): %w", err)
 	}
-	reg := transport.NewRegistry(adv, m.ModelID, cfg.Bootstrap, pool, sel)
+	modelSig := m.ModelID + "@" + m.MerkleRoot
+	reg := transport.NewRegistry(adv, modelSig, cfg.Bootstrap, pool, sel)
+	reg.Merkle = m.MerkleRoot
 	reg.Log = log
 	n, err := Open(cfg.Node, pool, reg, sel)
 	if err != nil {
@@ -87,7 +99,7 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	}
 
 	srv := &transport.Server{
-		Dir: cfg.Node.Dir, M: n.M, PeerID: id.ID, ListenAddr: adv,
+		Dir: cfg.Node.Dir, M: n.M, ModelID: modelSig, PeerID: id.ID, ListenAddr: adv,
 		Cache:      cache.New(cfg.Node.WarmBytes/2+1, cfg.Node.WarmBytes/2+1),
 		KnownPeers: reg.Known, OnCaller: reg.Learn, Log: log, Tamper: cfg.Tamper,
 	}
@@ -101,7 +113,15 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	}
 	srv.Init()
 
-	opts := []grpc.ServerOption{grpc.MaxRecvMsgSize(64 << 20), grpc.InitialWindowSize(4 << 20), grpc.InitialConnWindowSize(16 << 20)}
+	opts := []grpc.ServerOption{
+		grpc.MaxRecvMsgSize(64 << 20),
+		grpc.InitialWindowSize(4 << 20),
+		grpc.InitialConnWindowSize(16 << 20),
+		grpc.WriteBufferSize(1 << 20),
+		grpc.ReadBufferSize(1 << 20),
+		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: 5 * time.Second, PermitWithoutStream: true}),
+		grpc.KeepaliveParams(keepalive.ServerParameters{Time: 30 * time.Second, Timeout: 10 * time.Second}),
+	}
 	if !cfg.Insecure {
 		opts = append(opts, grpc.Creds(credentials.NewTLS(id.ServerTLS())))
 	}
@@ -154,6 +174,18 @@ func advertiseFor(listen string) string {
 		host = "127.0.0.1"
 	}
 	return net.JoinHostPort(host, port)
+}
+
+func isLoopbackAddr(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // Stop shuts everything down.

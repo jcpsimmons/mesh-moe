@@ -76,7 +76,7 @@ func pump(ctx context.Context, c net.Conn, st frameStream, ctr *TunnelCounters) 
 		for {
 			n, err := c.Read(buf)
 			if n > 0 {
-				if serr := st.Send(&mogv1.TunnelFrame{Data: append([]byte(nil), buf[:n]...)}); serr != nil {
+				if serr := st.Send(&mogv1.TunnelFrame{Data: buf[:n]}); serr != nil {
 					errc <- serr
 					return
 				}
@@ -144,6 +144,12 @@ func (s *Server) StageTensors(ctx context.Context, req *mogv1.StageRequest) (*mo
 // ServeTunnel (client side) accepts local TCP connections on lis and carries
 // each over its own Tunnel stream to the peer at addr.
 func (p *Pool) ServeTunnel(ctx context.Context, lis net.Listener, addr string, ctr *TunnelCounters) {
+	p.ServeTunnelLog(ctx, lis, addr, ctr, nil)
+}
+
+// ServeTunnelLog works like ServeTunnel and calls onErr when a tunnel stream
+// fails to connect or ends with a non-EOF error.
+func (p *Pool) ServeTunnelLog(ctx context.Context, lis net.Listener, addr string, ctr *TunnelCounters, onErr func(error)) {
 	go func() { <-ctx.Done(); _ = lis.Close() }()
 	for {
 		c, err := lis.Accept()
@@ -157,17 +163,25 @@ func (p *Pool) ServeTunnel(ctx context.Context, lis net.Listener, addr string, c
 			defer c.Close()
 			cl, err := p.client(addr)
 			if err != nil {
+				if onErr != nil && ctx.Err() == nil {
+					onErr(err)
+				}
 				return
 			}
 			sctx, cancel := context.WithCancel(ctx)
 			defer cancel()
 			st, err := cl.Tunnel(sctx)
 			if err != nil {
+				if onErr != nil && ctx.Err() == nil {
+					onErr(err)
+				}
 				return
 			}
 			ctr.Conns.Add(1)
 			defer ctr.Conns.Add(-1)
-			_ = pump(sctx, c, st, ctr)
+			if err := pump(sctx, c, st, ctr); err != nil && onErr != nil && ctx.Err() == nil {
+				onErr(err)
+			}
 			_ = st.CloseSend()
 		}()
 	}

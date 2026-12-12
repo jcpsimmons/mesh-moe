@@ -28,8 +28,10 @@ type GPUSection struct {
 	Placement    string   `mapstructure:"placement" yaml:"placement"`         // experts | layers
 	RemoteLayers int      `mapstructure:"remote_layers" yaml:"remote_layers"` // layers per peer GPU (0 = equal share)
 	CtxSize      int      `mapstructure:"ctx_size" yaml:"ctx_size"`
-	AllowPeers   []string `mapstructure:"allow_peers" yaml:"allow_peers"` // peer ids allowed to use this GPU
-	LlamaArgs    []string `mapstructure:"llama_args" yaml:"llama_args"`   // extra llama-server arguments
+	AllowPeers   []string `mapstructure:"allow_peers" yaml:"allow_peers"`       // peer ids allowed to use this GPU
+	AllowAnyPeer bool     `mapstructure:"allow_any_peer" yaml:"allow_any_peer"` // explicitly allow any authenticated peer
+	AllowHosts   []string `mapstructure:"allow_hosts" yaml:"allow_hosts"`       // client-side allowed GPU host peer ids
+	LlamaArgs    []string `mapstructure:"llama_args" yaml:"llama_args"`         // extra llama-server arguments
 }
 
 type NodeConfig struct {
@@ -119,6 +121,42 @@ func expand(p string) string {
 func loadConfig(path string) (*Config, error) {
 	cfg := defaults()
 	v := viper.New()
+	v.SetDefault("data_dir", cfg.DataDir)
+	v.SetDefault("node.listen_addr", cfg.Node.ListenAddr)
+	v.SetDefault("node.advertise_addr", cfg.Node.AdvertiseAddr)
+	v.SetDefault("node.control_addr", cfg.Node.ControlAddr)
+	v.SetDefault("node.bootstrap_peers", cfg.Node.BootstrapPeers)
+	v.SetDefault("node.max_upload_mbps", cfg.Node.MaxUploadMbps)
+	v.SetDefault("node.serve_experts", cfg.Node.ServeExperts)
+	v.SetDefault("node.insecure", cfg.Node.Insecure)
+	v.SetDefault("model.id", cfg.Model.ID)
+	v.SetDefault("model.dir", cfg.Model.Dir)
+	v.SetDefault("model.seed", cfg.Model.Seed)
+	v.SetDefault("model.num_layers", cfg.Model.NumLayers)
+	v.SetDefault("model.num_experts_per_layer", cfg.Model.NumExpertsPerLayer)
+	v.SetDefault("model.top_k", cfg.Model.TopK)
+	v.SetDefault("runtime.mode", cfg.Runtime.Mode)
+	v.SetDefault("runtime.vram_cache_mb", cfg.Runtime.VRAMCacheMB)
+	v.SetDefault("runtime.ram_cache_mb", cfg.Runtime.RAMCacheMB)
+	v.SetDefault("runtime.prefetch_lookahead_layers", cfg.Runtime.PrefetchLookaheadLayers)
+	v.SetDefault("runtime.prefetch_workers", cfg.Runtime.PrefetchWorkers)
+	v.SetDefault("runtime.activation_compression", cfg.Runtime.ActivationCompression)
+	v.SetDefault("runtime.audit_rate", cfg.Runtime.AuditRate)
+	v.SetDefault("runtime.hedge", cfg.Runtime.Hedge)
+	v.SetDefault("runtime.hybrid_max_rtt_ms", cfg.Runtime.HybridMaxRTTms)
+	v.SetDefault("runtime.client_obfuscation.enabled", cfg.Runtime.ClientObfuscation.Enabled)
+	v.SetDefault("runtime.client_obfuscation.orthogonal_seed_rotation", cfg.Runtime.ClientObfuscation.OrthogonalSeedRotation)
+	v.SetDefault("gpu.backend", cfg.GPU.Backend)
+	v.SetDefault("gpu.model_file", cfg.GPU.ModelFile)
+	v.SetDefault("gpu.llama_bin", cfg.GPU.LlamaBin)
+	v.SetDefault("gpu.role", cfg.GPU.Role)
+	v.SetDefault("gpu.placement", cfg.GPU.Placement)
+	v.SetDefault("gpu.remote_layers", cfg.GPU.RemoteLayers)
+	v.SetDefault("gpu.ctx_size", cfg.GPU.CtxSize)
+	v.SetDefault("gpu.allow_peers", cfg.GPU.AllowPeers)
+	v.SetDefault("gpu.allow_any_peer", cfg.GPU.AllowAnyPeer)
+	v.SetDefault("gpu.allow_hosts", cfg.GPU.AllowHosts)
+	v.SetDefault("gpu.llama_args", cfg.GPU.LlamaArgs)
 	v.SetConfigFile(expand(path))
 	v.SetEnvPrefix("MESHMOG")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))

@@ -127,9 +127,10 @@ func (f *File) Sum(keep func(Tensor) bool) (n int, bytes uint64) {
 }
 
 type reader struct {
-	r   *bufio.Reader
-	n   uint64
-	err error
+	r     *bufio.Reader
+	n     uint64
+	limit uint64
+	err   error
 }
 
 func (r *reader) read(p []byte) {
@@ -196,6 +197,10 @@ func (r *reader) value(t uint32) any {
 			r.err = fmt.Errorf("gguf: array of type %d", et)
 			return nil
 		}
+		if n > (r.limit-r.n)/sz {
+			r.err = fmt.Errorf("gguf: array of %d x %d bytes exceeds file size", n, sz)
+			return nil
+		}
 		_, err := r.r.Discard(int(n * sz))
 		r.n += n * sz
 		if err != nil {
@@ -224,7 +229,7 @@ func Open(path string) (*File, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &reader{r: bufio.NewReaderSize(fh, 1<<20)}
+	r := &reader{r: bufio.NewReaderSize(fh, 1<<20), limit: uint64(st.Size())}
 	var magic [4]byte
 	r.read(magic[:])
 	if string(magic[:]) != "GGUF" {
@@ -234,14 +239,21 @@ func Open(path string) (*File, error) {
 	f.Version = r.u32()
 	nt := r.u64()
 	nkv := r.u64()
+	if nt > 1<<20 || nkv > 1<<20 {
+		return nil, fmt.Errorf("%s: absurd header counts (tensors=%d kv=%d)", path, nt, nkv)
+	}
 	for i := uint64(0); i < nkv && r.err == nil; i++ {
 		k := r.str()
 		f.KV[k] = r.value(r.u32())
 	}
-	rel := make([]uint64, 0, nt)
+	rel := make([]uint64, 0, min(nt, 65536))
 	for i := uint64(0); i < nt && r.err == nil; i++ {
 		t := Tensor{Name: r.str()}
 		nd := r.u32()
+		if nd > 16 {
+			r.err = fmt.Errorf("tensor %s has %d dims (>16)", t.Name, nd)
+			break
+		}
 		for d := uint32(0); d < nd; d++ {
 			t.Dims = append(t.Dims, r.u64())
 		}

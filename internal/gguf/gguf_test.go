@@ -85,3 +85,18 @@ func TestOpen(t *testing.T) {
 		t.Fatal("fingerprint not stable")
 	}
 }
+
+func TestOpenRejectsAbsurdHeaderCounts(t *testing.T) {
+	var b []byte
+	b = append(b, "GGUF"...)
+	b = binary.LittleEndian.AppendUint32(b, 3)
+	b = binary.LittleEndian.AppendUint64(b, 1<<40) // absurd nt
+	b = binary.LittleEndian.AppendUint64(b, 0)
+	p := filepath.Join(t.TempDir(), "bad.gguf")
+	if err := os.WriteFile(p, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(p); err == nil {
+		t.Fatal("expected absurd tensor count to fail")
+	}
+}

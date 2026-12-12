@@ -3,6 +3,7 @@
 package node
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -54,6 +55,10 @@ type Node struct {
 
 	bytesFetched, remoteCalls atomic.Uint64
 	audits                    sync.WaitGroup
+
+	hintMu       sync.Mutex
+	hintInFlight map[string]bool
+	hintRecent   map[model.Key]time.Time
 }
 
 // Open loads the backbone and manifest from dir.
@@ -74,9 +79,11 @@ func Open(opt Options, pool *transport.Pool, reg *transport.Registry, sel *sched
 	}
 	n := &Node{
 		Opt: opt, M: m, B: b, Pool: pool, Reg: reg, Sel: sel, Log: opt.Log,
-		Cache: cache.New(opt.HotBytes, opt.WarmBytes),
-		Pred:  scheduler.NewPredictor(b),
-		Local: map[model.Key]bool{},
+		Cache:        cache.New(opt.HotBytes, opt.WarmBytes),
+		Pred:         scheduler.NewPredictor(b),
+		Local:        map[model.Key]bool{},
+		hintInFlight: map[string]bool{},
+		hintRecent:   map[model.Key]time.Time{},
 	}
 	for _, k := range model.LocalExperts(opt.Dir, m) {
 		n.Local[k] = true
@@ -403,30 +410,34 @@ func (p *remoteProvider) exec(ctx context.Context, layer int, ids []uint32, wts 
 	n.remoteCalls.Add(1)
 	t0 := time.Now()
 	resp, err := n.Pool.Exec(ctx, g.addr, req)
+	_ = t0
 	if err != nil {
 		n.Sel.ObserveFailure(g.addr)
 		n.Log.Debug("remote exec failed; streaming weights instead", "peer", g.addr, "err", err)
 		return p.stream.Mix(ctx, layer, sub, sw, x)
 	}
-	n.Sel.ObserveRTT(g.addr, "", time.Since(t0))
 	out, err := codec.DecodeTensor(resp.GetAggregatedOutput())
 	if err != nil || len(out) != len(x) {
 		n.Sel.Audit(g.addr, false)
 		return p.stream.Mix(ctx, layer, sub, sw, x)
 	}
 	if n.Opt.AuditRate > 0 && rand.Float64() < n.Opt.AuditRate {
-		n.audit(g.addr, layer, sub, sw, x, out, resp.GetToplocLshProof())
+		n.audit(g.addr, layer, sub, sw, req.GetHiddenState(), out, resp.GetToplocLshProof())
 	}
 	return out, nil
 }
 
-// audit re-runs a remote expert computation locally (asynchronously) and
-// compares LSH commitments; a mismatch slashes the peer's reputation.
-func (n *Node) audit(addr string, layer int, ids []uint32, wts, x, got []float32, claimed []byte) {
-	xc := append([]float32(nil), x...)
+// audit re-runs a remote expert computation locally (asynchronously) against
+// the exact wire-encoded input seen by the peer; a mismatch slashes trust.
+func (n *Node) audit(addr string, layer int, ids []uint32, wts []float32, hiddenPayload *mogv1.TensorPayload, got []float32, claimed []byte) {
 	n.audits.Add(1)
 	go func() {
 		defer n.audits.Done()
+		xIn, err := codec.DecodeTensor(hiddenPayload)
+		if err != nil {
+			n.Log.Debug("audit decode failed", "err", err)
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
 		ws := make([]*engine.ExpertWeights, len(ids))
@@ -439,8 +450,17 @@ func (n *Node) audit(addr string, layer int, ids []uint32, wts, x, got []float32
 			}
 			ws[i] = w
 		}
-		want := verify.Proof(engine.MixExperts(xc, ws, wts))
-		ok := verify.Match(want, verify.Proof(got)) && verify.Match(want, claimed)
+		wantVec := engine.MixExperts(xIn, ws, wts)
+		wantProof := verify.Proof(wantVec)
+		var ok bool
+		if hiddenPayload.GetCodec() == mogv1.CompressionCodec_COMPRESSION_CODEC_FP8_QUANT {
+			ok = verify.Match(wantProof, verify.Proof(got)) &&
+				verify.Match(wantProof, claimed) &&
+				verify.NormClose(wantVec, got, 0.25)
+		} else {
+			ok = bytes.Equal(codec.F32sToF16Bytes(wantVec), codec.F32sToF16Bytes(got)) &&
+				verify.Match(wantProof, claimed)
+		}
 		n.Sel.Audit(addr, ok)
 		if !ok {
 			n.Log.Warn("remote exec audit FAILED", "peer", addr, "layer", layer)
@@ -555,7 +575,7 @@ func (n *Node) Generate(ctx context.Context, g GenOptions, emit func(Token) erro
 					}
 				}
 				for a, ks := range hint {
-					go n.Pool.Hint(context.Background(), a, g.Session, uint32(l), ks)
+					n.sendHint(a, g.Session, uint32(l), ks)
 				}
 			}
 		}
@@ -581,13 +601,13 @@ func (n *Node) Generate(ctx context.Context, g GenOptions, emit func(Token) erro
 			break
 		}
 		res.Generated++
-		if i < g.MaxTokens-1 {
-			if logits, err = sess.Step(ctx, next, prov); err != nil {
+		if emit != nil {
+			if err := emit(Token{ID: next, Text: engine.DecodeToken(next), Latency: time.Since(ts)}); err != nil {
 				return nil, err
 			}
 		}
-		if emit != nil {
-			if err := emit(Token{ID: next, Text: engine.DecodeToken(next), Latency: time.Since(ts)}); err != nil {
+		if i < g.MaxTokens-1 {
+			if logits, err = sess.Step(ctx, next, prov); err != nil {
 				return nil, err
 			}
 		}
@@ -607,4 +627,44 @@ func (n *Node) Generate(ctx context.Context, g GenOptions, emit func(Token) erro
 func ExistsDir(dir string) bool {
 	_, err := os.Stat(model.ManifestPath(dir))
 	return err == nil
+}
+
+func (n *Node) sendHint(addr, session string, layer uint32, keys []model.Key) {
+	now := time.Now()
+	n.hintMu.Lock()
+	if n.hintInFlight[addr] {
+		n.hintMu.Unlock()
+		return
+	}
+	var filtered []model.Key
+	for _, k := range keys {
+		if prev, ok := n.hintRecent[k]; !ok || now.Sub(prev) > 2*time.Second {
+			filtered = append(filtered, k)
+			n.hintRecent[k] = now
+		}
+	}
+	if len(filtered) == 0 {
+		n.hintMu.Unlock()
+		return
+	}
+	if len(n.hintRecent) > 4096 {
+		for k, t := range n.hintRecent {
+			if now.Sub(t) > 5*time.Second {
+				delete(n.hintRecent, k)
+			}
+		}
+	}
+	n.hintInFlight[addr] = true
+	n.hintMu.Unlock()
+
+	go func() {
+		defer func() {
+			n.hintMu.Lock()
+			delete(n.hintInFlight, addr)
+			n.hintMu.Unlock()
+		}()
+		hctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+		defer cancel()
+		n.Pool.Hint(hctx, addr, session, layer, filtered)
+	}()
 }

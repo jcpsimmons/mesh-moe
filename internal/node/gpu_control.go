@@ -43,10 +43,11 @@ type chatChunk struct {
 
 func (c *GPUControl) Generate(req *mogv1.GenerateRequest, st mogv1.LocalControlService_GenerateServer) error {
 	d := c.D
+	state, detail := d.effectiveState()
 	d.mu.Lock()
-	state, detail, url := d.state, d.detail, d.llamaURL
+	base, url := d.baseState, d.llamaURL
 	d.mu.Unlock()
-	if state != "ready" && state != "generating" {
+	if base != "ready" {
 		return status.Errorf(codes.Unavailable, "model not ready (%s: %s)", state, detail)
 	}
 	maxTok := int(req.GetMaxTokens())
@@ -68,12 +69,7 @@ func (c *GPUControl) Generate(req *mogv1.GenerateRequest, st mogv1.LocalControlS
 
 	framesBefore, bytesBefore := d.tunnelTotals()
 	d.genActive.Add(1)
-	d.setState("generating", "")
-	defer func() {
-		if d.genActive.Add(-1) == 0 {
-			d.setState("ready", "")
-		}
-	}()
+	defer d.genActive.Add(-1)
 	t0 := time.Now()
 	resp, err := http.DefaultClient.Do(hreq)
 	if err != nil {
@@ -182,11 +178,12 @@ func (d *GPUDaemon) currentPlan() *gpu.Plan {
 func (c *GPUControl) Topology(context.Context, *mogv1.TopologyRequest) (*mogv1.TopologyResponse, error) {
 	d := c.D
 	self := d.gpuInfo()
+	state, detail := d.effectiveState()
 	d.mu.Lock()
 	plan := d.plan
 	r := &mogv1.TopologyResponse{
 		Model: d.F.Name(), Backend: "llama", NLayers: uint32(d.F.Layers()),
-		State: d.state, StateDetail: d.detail, TokensPerSec: d.lastTPS, PromptPerSec: d.lastPP, TokensTotal: d.tokTotal,
+		State: state, StateDetail: detail, TokensPerSec: d.lastTPS, PromptPerSec: d.lastPP, TokensTotal: d.tokTotal,
 	}
 	d.mu.Unlock()
 

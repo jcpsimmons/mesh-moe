@@ -37,12 +37,15 @@ var (
 		return e
 	}}
 	decPool = sync.Pool{New: func() any {
-		d, _ := zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
+		d, _ := zstd.NewReader(nil, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
 		return d
 	}}
 )
 
-const bsHeader = 3 + 1 + 4 + 4
+const (
+	bsHeader          = 3 + 1 + 4 + 4
+	maxByteSplitElems = 16 << 20
+)
 
 type bitWriter struct {
 	buf  []byte
@@ -126,6 +129,11 @@ func ByteSplitEncode(f16 []byte, lossy bool) []byte {
 
 // ByteSplitDecode reverses ByteSplitEncode, returning little-endian fp16 bytes.
 func ByteSplitDecode(frame []byte) ([]byte, error) {
+	return ByteSplitDecodeMax(frame, maxByteSplitElems)
+}
+
+// ByteSplitDecodeMax reverses ByteSplitEncode while bounding allocation by maxElems.
+func ByteSplitDecodeMax(frame []byte, maxElems int) ([]byte, error) {
 	if len(frame) < bsHeader || string(frame[:3]) != "BS2" {
 		return nil, errors.New("byte-split: bad magic")
 	}
@@ -133,11 +141,24 @@ func ByteSplitDecode(frame []byte) ([]byte, error) {
 	if mbits > 10 {
 		return nil, errors.New("byte-split: bad mantissa width")
 	}
-	n := int(binary.LittleEndian.Uint32(frame[4:]))
-	expLen := int(binary.LittleEndian.Uint32(frame[8:]))
+	nu32 := binary.LittleEndian.Uint32(frame[4:])
+	expU32 := binary.LittleEndian.Uint32(frame[8:])
+	if maxElems < 0 || maxElems > maxByteSplitElems {
+		maxElems = maxByteSplitElems
+	}
+	if uint64(nu32) > uint64(maxElems) {
+		return nil, fmt.Errorf("byte-split: count %d exceeds cap %d", nu32, maxElems)
+	}
+	n := int(nu32)
 	body := frame[bsHeader:]
-	if expLen > len(body) {
+	if uint64(expU32) > uint64(len(body)) {
 		return nil, errors.New("byte-split: truncated exponent lane")
+	}
+	expLen := int(expU32)
+	rest := body[expLen:]
+	sl, ml := packedLen(n, 1), packedLen(n, mbits)
+	if len(rest) != sl+ml {
+		return nil, fmt.Errorf("byte-split: lanes are %d bytes, want %d", len(rest), sl+ml)
 	}
 	dec := decPool.Get().(*zstd.Decoder)
 	exp, err := dec.DecodeAll(body[:expLen], make([]byte, 0, n))
@@ -147,11 +168,6 @@ func ByteSplitDecode(frame []byte) ([]byte, error) {
 	}
 	if len(exp) != n {
 		return nil, fmt.Errorf("byte-split: exponent lane %d != %d", len(exp), n)
-	}
-	rest := body[expLen:]
-	sl, ml := packedLen(n, 1), packedLen(n, mbits)
-	if len(rest) != sl+ml {
-		return nil, fmt.Errorf("byte-split: lanes are %d bytes, want %d", len(rest), sl+ml)
 	}
 	sr := bitReader{buf: rest[:sl]}
 	mr := bitReader{buf: rest[sl:]}

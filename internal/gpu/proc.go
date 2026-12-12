@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -45,13 +46,40 @@ func Start(name, bin string, args, env []string, logPath string) (*Proc, error) 
 		lf.Close()
 		return nil, err
 	}
+	pidPath := filepath.Join(filepath.Dir(logPath), name+".pid")
+	_ = os.WriteFile(pidPath, []byte(strconv.Itoa(cmd.Process.Pid)), 0o644)
 	p := &Proc{Name: name, LogPath: logPath, cmd: cmd, done: make(chan struct{})}
 	go func() {
 		p.err = cmd.Wait()
+		_ = os.Remove(pidPath)
 		lf.Close()
 		close(p.done)
 	}()
 	return p, nil
+}
+
+// CleanStalePIDs kills leftover llama-server or ggml-rpc-server processes from
+// an unclean exit whose PIDs were recorded in logDir.
+func CleanStalePIDs(logDir string) {
+	for _, name := range []string{"llama-server", "ggml-rpc-server"} {
+		pidPath := filepath.Join(logDir, name+".pid")
+		b, err := os.ReadFile(pidPath)
+		if err != nil {
+			continue
+		}
+		pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
+		if err != nil || pid <= 1 {
+			_ = os.Remove(pidPath)
+			continue
+		}
+		out, err := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "comm=").Output()
+		if err == nil && strings.Contains(filepath.Base(strings.TrimSpace(string(out))), name) {
+			_ = syscall.Kill(-pid, syscall.SIGTERM)
+			time.Sleep(300 * time.Millisecond)
+			_ = syscall.Kill(-pid, syscall.SIGKILL)
+		}
+		_ = os.Remove(pidPath)
+	}
 }
 
 // Exited reports whether the process has ended.

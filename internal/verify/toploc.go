@@ -2,6 +2,7 @@
 package verify
 
 import (
+	"math"
 	"math/bits"
 	"math/rand/v2"
 	"sync"
@@ -69,4 +70,26 @@ func Distance(a, b []byte) int {
 func Match(a, b []byte) bool {
 	d := Distance(a, b)
 	return d >= 0 && d <= 6
+}
+
+// NormClose reports whether the L2 norms of a and b agree within relTol.
+func NormClose(a, b []float32, relTol float64) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	var sa, sb float64
+	for i := range a {
+		fa, fb := float64(a[i]), float64(b[i])
+		if math.IsNaN(fa) || math.IsNaN(fb) || math.IsInf(fa, 0) || math.IsInf(fb, 0) {
+			return false
+		}
+		sa += fa * fa
+		sb += fb * fb
+	}
+	na, nb := math.Sqrt(sa), math.Sqrt(sb)
+	mx := math.Max(na, nb)
+	if mx < 1e-6 {
+		return true
+	}
+	return math.Abs(na-nb)/mx <= relTol
 }

@@ -67,7 +67,7 @@ seed agrees on the Merkle root. --experts picks which shards to keep on disk:
 			if c.Model.Dir == "" {
 				c.Model.Dir = dir
 			}
-			id, created, err := identity.LoadOrCreate(dir)
+			id, created, err := identity.LoadOrCreate(expand(c.DataDir))
 			if err != nil {
 				return err
 			}

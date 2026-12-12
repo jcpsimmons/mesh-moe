@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
+	"net"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"golang.org/x/time/rate"
+	"google.golang.org/grpc/peer"
 
 	mogv1 "github.com/jcpsimmons/meshmog/gen/meshmog/v1"
 	"github.com/jcpsimmons/meshmog/internal/cache"
@@ -51,15 +53,20 @@ type Server struct {
 	TunnelStats  func(peerID string) *TunnelCounters // per calling peer
 	TunnelAllow  func(peerID string) bool            // nil = any authenticated peer
 
+	hostedMu sync.RWMutex
 	hosted   map[model.Key]bool
+	hintSem  chan struct{}
 	inflight atomic.Int32
 }
 
 func (s *Server) Init() {
+	s.hostedMu.Lock()
 	s.hosted = make(map[model.Key]bool, len(s.Hosted))
 	for _, k := range s.Hosted {
 		s.hosted[k] = true
 	}
+	s.hostedMu.Unlock()
+	s.hintSem = make(chan struct{}, 4)
 	if s.Log == nil {
 		s.Log = slog.Default()
 	}
@@ -79,11 +86,25 @@ func coordKey(c *mogv1.ExpertCoordinate) model.Key {
 	return model.Key{Layer: c.GetLayerId(), Expert: c.GetExpertId()}
 }
 
+func (s *Server) isHosted(k model.Key) bool {
+	s.hostedMu.RLock()
+	ok := s.hosted[k]
+	s.hostedMu.RUnlock()
+	return ok
+}
+
 func (s *Server) readShard(k model.Key) ([]byte, error) {
-	if !s.hosted[k] {
+	if !s.isHosted(k) {
 		return nil, fmt.Errorf("%s not hosted here", k)
 	}
-	return os.ReadFile(model.ExpertPath(s.Dir, k))
+	b, err := model.ReadExpert(s.Dir, s.M, k)
+	if err != nil {
+		s.hostedMu.Lock()
+		delete(s.hosted, k)
+		s.hostedMu.Unlock()
+		return nil, fmt.Errorf("%s unavailable: %w", k, err)
+	}
+	return b, nil
 }
 
 func (s *Server) loadWeights(ctx context.Context, k model.Key, prefetch bool) (*engine.ExpertWeights, error) {
@@ -102,8 +123,8 @@ func (s *Server) FetchExpertWeights(req *mogv1.WeightFetchRequest, stream mogv1.
 	}
 	s.inflight.Add(1)
 	defer s.inflight.Add(-1)
-	if req.GetModelId() != s.M.ModelID {
-		return fmt.Errorf("model %q not served (have %q)", req.GetModelId(), s.M.ModelID)
+	if req.GetModelId() != s.M.ModelID && req.GetModelId() != s.modelID() {
+		return fmt.Errorf("model %q not served (have %q)", req.GetModelId(), s.modelID())
 	}
 	ctx := stream.Context()
 	for _, c := range req.GetExperts() {
@@ -176,13 +197,16 @@ func (s *Server) execOne(ctx context.Context, req *mogv1.ExpertExecRequest) *mog
 	if len(x) != s.M.Hidden {
 		return fail(fmt.Errorf("hidden state has %d values, want %d", len(x), s.M.Hidden))
 	}
+	if len(req.GetTargets()) == 0 || len(req.GetTargets()) > s.M.NumExperts {
+		return fail(fmt.Errorf("invalid target count %d (want 1..%d)", len(req.GetTargets()), s.M.NumExperts))
+	}
 	if len(req.GetRouterWeights()) != len(req.GetTargets()) {
 		return fail(fmt.Errorf("router_weights/targets length mismatch"))
 	}
 	experts := make([]*engine.ExpertWeights, 0, len(req.GetTargets()))
 	for _, c := range req.GetTargets() {
 		k := coordKey(c)
-		if !s.hosted[k] {
+		if !s.isHosted(k) {
 			return fail(fmt.Errorf("%s not hosted here", k))
 		}
 		w, err := s.loadWeights(ctx, k, false)
@@ -212,24 +236,45 @@ func (s *Server) HintPrefetch(ctx context.Context, h *mogv1.PrefetchHint) (*mogv
 	ack := &mogv1.PrefetchAck{}
 	for _, c := range h.GetPredictedExperts() {
 		k := coordKey(c)
-		if !s.hosted[k] {
+		if !s.isHosted(k) {
 			continue
 		}
 		ack.Accepted = append(ack.Accepted, c)
-		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			if _, err := s.loadWeights(ctx, k, true); err != nil {
-				s.Log.Debug("hinted prefetch failed", "expert", k, "err", err)
-			}
-		}()
+		select {
+		case s.hintSem <- struct{}{}:
+			go func() {
+				defer func() { <-s.hintSem }()
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				if _, err := s.loadWeights(ctx, k, true); err != nil {
+					s.Log.Debug("hinted prefetch failed", "expert", k, "err", err)
+				}
+			}()
+		default:
+			// prefetch worker slots busy; skip best-effort hint
+		}
 	}
 	return ack, nil
 }
 
+func observedCallerAddr(ctx context.Context, claimed string) string {
+	_, port, err := net.SplitHostPort(claimed)
+	if err != nil || port == "" {
+		return ""
+	}
+	if p, ok := peer.FromContext(ctx); ok {
+		if ta, ok := p.Addr.(*net.TCPAddr); ok && ta.IP != nil {
+			return net.JoinHostPort(ta.IP.String(), port)
+		}
+	}
+	return claimed
+}
+
 func (s *Server) NodeStatus(ctx context.Context, req *mogv1.StatusRequest) (*mogv1.StatusResponse, error) {
 	if a := req.GetCallerAddr(); a != "" && s.OnCaller != nil {
-		s.OnCaller(a)
+		if safe := observedCallerAddr(ctx, a); safe != "" {
+			s.OnCaller(safe)
+		}
 	}
 	r := &mogv1.StatusResponse{
 		PeerId: s.PeerID, QueueDepth: uint32(max(0, s.inflight.Load())),
@@ -238,11 +283,17 @@ func (s *Server) NodeStatus(ctx context.Context, req *mogv1.StatusRequest) (*mog
 	if s.GPU != nil {
 		r.Gpu = s.GPU()
 	}
-	for _, k := range s.Hosted {
-		r.HostedExperts = append(r.HostedExperts, &mogv1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat})
+	if s.M != nil {
+		for _, k := range s.Hosted {
+			r.HostedExperts = append(r.HostedExperts, &mogv1.ExpertCoordinate{LayerId: k.Layer, ExpertId: k.Expert, QuantFormat: s.M.QuantFormat})
+		}
 	}
 	if s.KnownPeers != nil {
-		r.KnownPeers = s.KnownPeers()
+		kp := s.KnownPeers()
+		if len(kp) > 64 {
+			kp = kp[:64]
+		}
+		r.KnownPeers = kp
 	}
 	return r, nil
 }

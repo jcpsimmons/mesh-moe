@@ -109,3 +109,13 @@ func TestTunnelAllowlist(t *testing.T) {
 		t.Fatal("non-allowlisted peer could stage")
 	}
 }
+
+func TestPinnedPeerIDRejectsMismatch(t *testing.T) {
+	pool, addr, _ := tunnelPair(t, nil)
+	defer pool.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, _, err := pool.Status(ctx, "mm1wrongpeerid00000000000000000000@"+addr, ""); err == nil {
+		t.Fatal("expected pinned peer id mismatch to fail TLS verification")
+	}
+}

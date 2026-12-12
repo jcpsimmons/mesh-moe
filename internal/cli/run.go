@@ -53,13 +53,25 @@ and --mode is ignored because placement is fixed at daemon startup.`,
 				return err
 			}
 			defer closeFn()
+			reqMode := ""
+			if cmd.Flags().Changed("mode") {
+				reqMode = normMode(mode)
+			}
+			reqDepth := -1
+			if cmd.Flags().Changed("prefetch-depth") {
+				reqDepth = depth
+			}
 			if mode == "batch" {
-				return runBatch(g, cl, promptFile, prompt, normMode(execMode), depth, maxTokens, concurrency)
+				batchMode := ""
+				if cmd.Flags().Changed("exec-mode") {
+					batchMode = normMode(execMode)
+				}
+				return runBatch(g, cl, promptFile, prompt, batchMode, reqDepth, maxTokens, concurrency)
 			}
 			if prompt == "" {
 				return fmt.Errorf("--prompt is required")
 			}
-			return runOne(g, cl, prompt, normMode(mode), depth, maxTokens)
+			return runOne(g, cl, prompt, reqMode, reqDepth, maxTokens)
 		},
 	}
 	f := cmd.Flags()
@@ -74,8 +86,11 @@ and --mode is ignored because placement is fixed at daemon startup.`,
 }
 
 func prefetchArg(d int) uint32 {
-	if d <= 0 {
-		return 0xffffffff // explicit "off" (0 means node default on the wire)
+	if d < 0 {
+		return 0 // node config default
+	}
+	if d == 0 {
+		return 0xffffffff // explicit "off"
 	}
 	return uint32(d)
 }
@@ -163,10 +178,14 @@ func runBatch(g *globals, cl mogv1.LocalControlServiceClient, file, single, mode
 	}
 	if file != "" || single == "" {
 		sc := bufio.NewScanner(r)
+		sc.Buffer(make([]byte, 64<<10), 4<<20)
 		for sc.Scan() {
 			if line := strings.TrimSpace(sc.Text()); line != "" {
 				prompts = append(prompts, line)
 			}
+		}
+		if err := sc.Err(); err != nil {
+			return fmt.Errorf("read prompts: %w", err)
 		}
 	}
 	if len(prompts) == 0 {

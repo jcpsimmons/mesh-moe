@@ -38,6 +38,11 @@ func NewStager(f *gguf.File, dir string) (*Stager, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
+	if stale, err := filepath.Glob(filepath.Join(dir, ".stage-*")); err == nil {
+		for _, p := range stale {
+			_ = os.Remove(p)
+		}
+	}
 	s := &Stager{F: f, Dir: dir, index: map[string]string{}}
 	if b, err := os.ReadFile(s.indexPath()); err == nil {
 		_ = json.Unmarshal(b, &s.index)
@@ -103,8 +108,9 @@ func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.Stag
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			buf := make([]byte, 2<<20)
 			for t := range ch {
-				already, err := s.stageOne(fh, t)
+				already, err := s.stageOne(fh, t, buf)
 				mu.Lock()
 				switch {
 				case err != nil && firstErr == nil:
@@ -138,7 +144,7 @@ func (s *Stager) Stage(ctx context.Context, req *mogv1.StageRequest) *mogv1.Stag
 	return resp
 }
 
-func (s *Stager) stageOne(fh *os.File, t gguf.Tensor) (already bool, err error) {
+func (s *Stager) stageOne(fh *os.File, t gguf.Tensor, buf []byte) (already bool, err error) {
 	key := s.F.Fingerprint + "/" + t.Name
 	s.mu.Lock()
 	name := s.index[key]
@@ -154,7 +160,7 @@ func (s *Stager) stageOne(fh *os.File, t gguf.Tensor) (already bool, err error) 
 	}
 	defer os.Remove(tmp.Name())
 	h := fnv.New64a()
-	if _, err := io.Copy(io.MultiWriter(tmp, h), io.NewSectionReader(fh, int64(t.Offset), int64(t.Size))); err != nil {
+	if _, err := io.CopyBuffer(io.MultiWriter(tmp, h), io.NewSectionReader(fh, int64(t.Offset), int64(t.Size)), buf); err != nil {
 		tmp.Close()
 		return false, err
 	}

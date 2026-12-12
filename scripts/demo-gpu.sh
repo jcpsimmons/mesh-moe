@@ -67,20 +67,26 @@ stop_remote
 ssh "$HOST" "tmux new-session -d -s meshmog '$REMOTE_DIR/meshmog --config $REMOTE_DIR/config.yaml maxx 2>&1 | tee $REMOTE_DIR/daemon.log'"
 for _ in $(seq 1 60); do ssh "$HOST" "grep -q 'daemon up' $REMOTE_DIR/daemon.log" && break; sleep 1; done
 ssh "$HOST" "grep -E 'daemon up|level=ERROR' $REMOTE_DIR/daemon.log" | sed 's/^/   '"$HOST"': /' | cut -c1-200
+HOSTID=$(ssh "$HOST" "$REMOTE_DIR/meshmog --config $REMOTE_DIR/config.yaml id")
+echo "   $HOST id: $HOSTID"
 
+if [[ -f $CFG && ! -f ${CFG}.bak ]]; then
+  cp "$CFG" "${CFG}.bak"
+fi
 cat > "$CFG" <<YAML
 data_dir: ~/.meshmog
 node:
-  listen_addr: 0.0.0.0:9443
+  listen_addr: 127.0.0.1:9443
   advertise_addr: $SELF:9443
   control_addr: 127.0.0.1:9444
-  bootstrap_peers: [$HOST:9443]
+  bootstrap_peers: [$HOSTID@$HOST:9443]
 gpu:
   backend: llama
   role: client
   model_file: $MODEL
   llama_bin: $LLAMA_BIN
   placement: $PLACEMENT
+  allow_hosts: [$HOSTID]
 YAML
 
 start_local() { # extra daemon flags...
