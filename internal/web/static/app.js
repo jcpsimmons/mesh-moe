@@ -552,7 +552,7 @@
     setBusy("");
   }
 
-  const PRO_URL = "https://meshmog.pdl.wtf/#pro";
+  const PRO_URL = "https://meshmog.pdl.wtf/#pricing";
   function proPitch(feature) {
     tool("Pro", "$30/month per clan",
       `${feature ? `<span class="fg">${esc(feature)}</span> is part of meshmog Pro.\n\n` : ""}` +
@@ -562,6 +562,7 @@
       `  <span class="fg">Fair-share ledger</span>: tokens each member used against GPU time each lent\n` +
       `  <span class="fg">Auto-tune</span>: measures every placement on your real links and keeps the fastest\n\n` +
       `Everything else is free and MIT licensed, and stays that way.\n` +
+      (S.clan ? `Your clan ID, for checkout: <span class="fg">${esc(S.clan.id)}</span>\n` : "") +
       `Get a license at <a href="${PRO_URL}" target="_blank" rel="noopener">${PRO_URL.replace("https://", "")}</a>, then ${cmdLink("/license")} to install it.`);
   }
   function showPro() {
