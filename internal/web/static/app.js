@@ -419,7 +419,7 @@
       return rows.length ? `<span class="faint">${title}</span>\n` + table(head, rows) + "\n" : "";
     };
     liveTool("models", "TierList", `${gb(S.pooled, 0)} pooled, ${plural(1 + onlineMates().length, "machine")}`, () => {
-      let h = section("unlocked by pooling the clan", "clan") + section("fits on this machine alone", "solo") + section("out of reach for now", "nofit");
+      let h = section("runs once the clan pools memory", "clan") + section("fits on this machine alone", "solo") + section("out of reach for now", "nofit");
       h = h.replace(/\n$/, "");
       if (lastFits.local.length) {
         h += `\n<span class="faint">also on this machine</span>\n`;

@@ -81,7 +81,7 @@ func newModelsCmd(g *globals) *cobra.Command {
 
 func printTierList(g *globals, tl *tierList, self string, all bool) {
 	groups := []struct{ mode, title string }{
-		{"clan", "unlocked by pooling the clan"},
+		{"clan", "runs once the clan pools memory"},
 		{"solo", "fits on this machine alone"},
 		{"nofit", "out of reach for now"},
 	}
